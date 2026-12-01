@@ -32,6 +32,22 @@
 
 Windows 安装与自更新仍由 Mac 打包和 GitHub Release 检查替代，任务栏映射到 Dock；Windows 网络诊断及外部遥测延续既有停用策略。切屏、窗口位置、穿透和光标通过 Mac 窗口及输入桥接实现。Mac 新增的跟随系统游戏模式使用官方设置行样式，其余业务 UI 与官方 CSS 一致。尚未进行 Windows 与 Mac 同账号并排实时验收，不将静态相同扩大为线上行为全部已实测。
 
+### 原生命令边界复核
+
+补充使用 JavaScript AST 识别 entry 的 `invoke` 和各模块导入别名，并与 1.0.5 对照。新版包含 175 个不同的字面量命令（含 Tauri 库未被业务调用的方法声明），未新增或移除命令；动态包装调用单独保留，未混入翻译键。调用字面量存在不代表业务可达，也不等于运行验收。
+
+| 命令／范围 | Mac 落点与边界 |
+| --- | --- |
+| 业务窗口、登录窗口大小、跨屏位置、输入命中区域及光标 | `OriginalFrontend.swift` 使用 AppKit 窗口、屏幕坐标及输入事件；隔离运行验证菜单、监视器查询、窗口层级和计数去重。 |
+| `plugin:event` 的监听、取消、发送及定向发送 | JS 管理回调，Swift 分发窗口消息；监听与回调同时释放。 |
+| 计数、会话、`reset_local_data` | 点击存储／Keychain 及异步重置处理，不将没有 switch case 误判为不支持；重置清理 WebKit 数据并保留计数归档。 |
+| `set_main_swallow_mouse`、`set_main_force_cursor_ignore`、`set_main_window_content_bounds` | 不直接运行 Windows 原生输入标志；AppKit 由 `set_main_hit_region`、指针定时器及 `ignoresMouseEvents` 控制。原调用保留为兼容通知。 |
+| `sync_main_window_to_current_monitor`、`finish_main_window_monitor_switch` | 保留为兼容通知；屏幕窗口实际调整由 `set_main_window_monitor_bounds`／`set_main_window_fullscreen_shell` 的 AppKit 分支完成。 |
+| 自启动及 `set_elevated_autostart` | macOS 使用 SMAppService；查询 Windows 提权自启返回 false，提权分支不执行。真实登录项启用操作留待用户实测。 |
+| Windows `open_update_window`／`close_update_window`、updater 下载／安装 | 原 Windows 自更新入口被禁用；设置按钮改走 `check_mac_release` 和 Mac 发布页，不能安装 Windows 包。 |
+| `run_network_diagnostics` | Windows 诊断入口及监听器延续既有停用策略；网络状态仍由原监控与 NWPathMonitor 提供。 |
+| installer／uninstaller 页面及 dialog、image、webview 的通用 Tauri 库声明 | 原始恢复文件全部保留用于核对；Mac 安装及卸载使用 app bundle 流程，不在应用内运行 Windows 安装器；未将未使用的库声明当作 Mac 业务功能。 |
+
 ## 内存与生命周期
 
 修复 Tauri 事件取消监听后仍被回调 Map 保留的问题；原生停止流程解除 WKUserContentController 对宿主的强引用并释放窗口／视图，清理定时器和输入监控；JS 错误历史限制为 200 条、每条 1,500 字符，原生错误历史也限制为 200 条。

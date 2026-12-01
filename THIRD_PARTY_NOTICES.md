@@ -12,13 +12,13 @@
 
 ## 原版第三方清单
 
-原客户端携带的 [开源声明数据](recovered/wuwa-tappo-cn-1.0.5/frontend/assets/ossNoticeData-BO8f3UDL.js) 保留完整；应用的「开源声明」页面继续展示它。其中包含 Vue、Pinia、Vue Router、Vue I18n、Axios、Socket.IO、Tauri 等项目的声明与许可文本。
+原客户端携带的 [开源声明数据](recovered/wuwa-tappo-cn-1.0.6/frontend/assets/ossNoticeData-BO8f3UDL.js) 保留完整；应用的「开源声明」页面继续展示它。其中包含 Vue、Pinia、Vue Router、Vue I18n、Axios、Socket.IO、Tauri 等项目的声明与许可文本。
 
 这份清单描述原始 Windows 客户端的声明，包含 Rust、Windows 和构建工具条目，不能据此认为 macOS 适配仍使用其原生运行库。当前 macOS 宿主由 Swift 与系统框架构建，不使用 Cargo 或 npm 安装这些原生组件。依赖层次见 [开发指南](docs/开发指南.md)。
 
 ## 字体
 
-保留相邻素材库的 [字体许可核对](https://github.com/lliooly/wuwa-tappo-assets/blob/478ae2fdf4f1308189df87a5b249cd0deb1dfb64/docs/字体授权.md) 及 [字体原始名称记录](https://github.com/lliooly/wuwa-tappo-assets/blob/478ae2fdf4f1308189df87a5b249cd0deb1dfb64/data/来源快照/font-name-records.json)。
+保留相邻素材库的 [字体许可核对](https://github.com/lliooly/wuwa-tappo-assets/blob/5b5d914e017e85505a3e7518f01a3ba8f167daca/docs/字体授权.md) 及 [字体原始名称记录](https://github.com/lliooly/wuwa-tappo-assets/blob/5b5d914e017e85505a3e7518f01a3ba8f167daca/data/来源快照/font-name-records.json)。
 
 - `975MaruSC`、`GenSenRounded`／`GenSenRoundedJP`、`Prompt`：原字体字段注明 SIL OFL 1.1。
 - `NanumGothic`：原客户端声明为 SIL OFL 1.1，具体文件版权信息仍须一并保留。
@@ -30,7 +30,7 @@
 
 - [恢复清单与哈希](recovered/wuwa-tappo-cn-1.0.3/manifest.json)
 - [素材目录说明](assets/README.md)
-- [素材来源及权利说明](https://github.com/lliooly/wuwa-tappo-assets/blob/478ae2fdf4f1308189df87a5b249cd0deb1dfb64/docs/版权与来源.md)
+- [素材来源及权利说明](https://github.com/lliooly/wuwa-tappo-assets/blob/5b5d914e017e85505a3e7518f01a3ba8f167daca/docs/版权与来源.md)
 - [本项目非官方声明](DISCLAIMER.md)
 
 第三方内容的使用以各项许可原文为准。

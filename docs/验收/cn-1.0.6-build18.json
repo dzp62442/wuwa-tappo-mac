@@ -1,0 +1,206 @@
+{
+  "version": "1.0.6",
+  "macosBuild": 18,
+  "checkedOn": "2026-12-02",
+  "publication": "local-only; user acceptance pending",
+  "windowsInstallerSha256": "c6d9897a1ff42b214f6a15b2acd1e918dae4cfbc90cd38b7e6af240ba6da6323",
+  "assetsCommit": "5b5d914e017e85505a3e7518f01a3ba8f167daca",
+  "jsRegressionTests": 40,
+  "standalone": {
+    "status": "passed",
+    "finishedAt": "2026-12-01T16:19:00Z",
+    "errors": [],
+    "unknownCommands": [],
+    "pages": [
+      {
+        "key": "bag",
+        "cardCount": 12,
+        "localSettings": [],
+        "checkboxes": 0,
+        "ranges": 0
+      },
+      {
+        "key": "atlas",
+        "cardCount": 100,
+        "localSettings": [],
+        "checkboxes": 0,
+        "ranges": 0
+      },
+      {
+        "key": "exchange",
+        "cardCount": 0,
+        "localSettings": [],
+        "checkboxes": 0,
+        "ranges": 0
+      },
+      {
+        "key": "room",
+        "cardCount": 0,
+        "localSettings": [],
+        "checkboxes": 0,
+        "ranges": 0
+      },
+      {
+        "key": "setting",
+        "cardCount": 0,
+        "localSettings": [
+          "windowPassthrough",
+          "hoverAutoHide",
+          "alwaysShowChest",
+          "alwaysOnTop",
+          "disablePointerMonitoring",
+          "randomCharacter",
+          "randomAccessory",
+          "windowOpacity",
+          "petScale",
+          "randomEmoteProbability"
+        ],
+        "checkboxes": 13,
+        "ranges": 3
+      }
+    ],
+    "nativeChecks": {
+      "appearance": {
+        "accessoryToggle": true,
+        "equip": true,
+        "fiveSlotLimit": true,
+        "invalidReorderRejected": true,
+        "reorder": true,
+        "roleCard": true,
+        "unequip": true
+      },
+      "emoteAnimation": {
+        "animationCleanup": true,
+        "bubbleImageLoaded": true,
+        "fanButtons": 5,
+        "floatAnimation": true
+      },
+      "keySamples": 14,
+      "pageLifecycle": {
+        "pageSwitches": 60,
+        "samples": [
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          },
+          {
+            "callbacks": 8,
+            "listeners": 8
+          }
+        ],
+        "stableAfterWarmup": true
+      },
+      "physicalInput": false,
+      "restored": true,
+      "stoppedFrontendReleaseCycles": 5,
+      "verified": [
+        "monitor lookup by point, primary and current display",
+        "AppKit window level and pointer monitoring",
+        "panel/global mouse deduplication",
+        "visibility and localized label",
+        "gameMode",
+        "windowPassthrough",
+        "petScale",
+        "windowOpacity",
+        "native key mapping, modifier shortcut, capture, repeat, conflict",
+        "macOS Game Mode on and off via native WebKit state bridge",
+        "external URL resolution (no browser launched)"
+      ]
+    }
+  },
+  "hostMemory": {
+    "status": "observed",
+    "scope": "isolated offline macOS host; WebKit subprocesses excluded",
+    "samples": [
+      {
+        "afterWarmupSeconds": 0,
+        "hostRssKiB": 120480
+      },
+      {
+        "afterWarmupSeconds": 5,
+        "hostRssKiB": 113360
+      },
+      {
+        "afterWarmupSeconds": 10,
+        "hostRssKiB": 113472
+      },
+      {
+        "afterWarmupSeconds": 15,
+        "hostRssKiB": 113536
+      },
+      {
+        "afterWarmupSeconds": 20,
+        "hostRssKiB": 113552
+      },
+      {
+        "afterWarmupSeconds": 25,
+        "hostRssKiB": 113520
+      }
+    ],
+    "leaksExitCode": 0,
+    "leaksSummary": [
+      "Process 12881: 0 leaks for 0 total leaked bytes."
+    ],
+    "bundleIdentifier": "io.lliooly.wuwa-tappo.mac.validation.4f7c8512ca12456587140c1d6c079ec1",
+    "rssDeltaKiB": -6960,
+    "durationSeconds": 35,
+    "leaksReport": "build/memory-leaks.txt"
+  },
+  "limitations": [
+    "Real account renewal and preset server updates await user testing",
+    "Real 30-minute outfit cycles and sleep/wake await user testing",
+    "Cross-platform rooms and long-running host/WebKit process memory await user testing"
+  ],
+  "artifactSha256": {
+    "dist/Wuwa Tappo.app/Contents/MacOS/WuwaTappo": "7d87cea110d3b7eadff3d20b8fa06e8ab9dd44120e22df76f0edabbb46eba857",
+    "dist/Wuwa-Tappo-mac-arm64.zip": "296e403074a22e64111c691b4c168c41da66d5513759c77e91e4d3dbfabd1cf5"
+  },
+  "implementationCommit": "cb18f3e5a51ab0e0de565cf5d87139f522032190",
+  "nativeCommandComparison": {
+    "method": "AST direct invoke and imported aliases; includes Tauri library method definitions, excludes translation calls",
+    "literalUniqueCommands": 175,
+    "added": [],
+    "removed": [],
+    "dynamicCallsKeptSeparate": true
+  }
+}

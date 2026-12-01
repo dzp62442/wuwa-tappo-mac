@@ -2,32 +2,31 @@
   <img src="docs/images/app-icon.png" alt="Wuwa Tappo" width="96" height="96">
   <h1>Wuwa Tappo · macOS</h1>
   <p>把鸣潮桌宠带到 Mac 桌面</p>
-  <p><strong>1.0.5 · build 16</strong> · Apple Silicon · macOS 13+</p>
+  <p><strong>1.0.6 · build 18（本地待验收）</strong> · Apple Silicon · macOS 13+</p>
   <p><a href="https://github.com/lliooly/wuwa-tappo-mac/releases/latest">下载安装包</a> · <a href="#使用说明">使用说明</a> · <a href="CHANGELOG.md">更新记录</a></p>
 </div>
 
 Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄让共鸣者在桌面上拍桌子，边玩边积累点击，开宝箱收集角色外观、配件和表情。界面沿用国服素材与布局，输入监听、菜单栏、窗口和会话存储接入 macOS。
 
-## 1.0.5 更新
+## 1.0.6 更新
 
-- 修复联机桌宠拖动。即使 macOS 未授权全局输入监控，也能在自己的屏幕上拖动其他房间成员的桌宠。
+- 沿用 Windows 官方 1.0.6 的界面、布局和全部样式，更新预设区、选中高亮和设置分组。
+- 支持每 30 分钟随机更换角色／配件，以及设置输入随机表情的触发概率。
+- 支持直接更新已有预设，并同步官方筛选排序和登录会话修复。
+- 内置离线图鉴更新至 929 项，加入锁暝、莉莉的外观和表情。
+- 续期到期时间接入钥匙串，释放取消监听后的回调和停止运行后的 WebView 引用。
 
-- **和朋友一起玩**。创建房间并设为公开，或随机加入公开房间。房主可以移除成员、转让房主。
-- **更快找到表情**。在背包里筛选当前角色的表情，也可以把角色、配件和表情存成预设。
-- **按场景调整桌宠**。在游戏模式设置中管理始终置顶与指针监控。macOS 14 及以上可选跟随系统游戏模式。
-- **重置后继续累计**。重置应用会清理本地设置和登录会话，并保留点击计数。重新登录后恢复该账号的累计值。
-
-设置页、联机和合成页使用统一的暖金色按钮样式，桌宠计数在 WebKit 中按字符复用字体缓存。各构建的完整记录见 [更新记录](CHANGELOG.md)。
+本版尚未推送或发布；使用本地构建进行验收。测试步骤见 [1.0.6 测试表](docs/国服1.0.6测试表.md)，核对依据见 [原版恢复分析](recovered/wuwa-tappo-cn-1.0.6/ANALYSIS.md)。
 
 <p align="center">
-  <img src="docs/images/backpack.png" alt="Wuwa Tappo macOS 1.0.5 的背包界面" width="900">
+  <img src="docs/images/backpack.png" alt="Wuwa Tappo macOS 1.0.6 的背包界面" width="900">
 </p>
 
 ## 安装
 
 需要 **Apple Silicon Mac 和 macOS 13 或更新版本**。
 
-在 [GitHub Releases](https://github.com/lliooly/wuwa-tappo-mac/releases/tag/v1.0.5) 下载 `Wuwa-Tappo-mac-1.0.5-arm64.zip`，解压后把 `Wuwa Tappo.app` 拖进「应用程序」。同页提供 `SHA256SUMS.txt` 校验下载。
+已发布的 1.0.5 安装包可在 [GitHub Releases](https://github.com/lliooly/wuwa-tappo-mac/releases/tag/v1.0.5) 下载：`Wuwa-Tappo-mac-1.0.5-arm64.zip`，解压后把 `Wuwa Tappo.app` 拖进「应用程序」。同页提供 `SHA256SUMS.txt` 校验下载。
 
 安装包使用 ad-hoc 签名。若 macOS 拦截启动，先尝试打开一次，再到「系统设置 → 隐私与安全性」选择「仍要打开」。
 
@@ -39,7 +38,7 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 - **检查更新**。打开「设置 → 检查更新」，发现新版后可前往 GitHub Release。
 
 <p align="center">
-  <img src="docs/images/settings.png" alt="Wuwa Tappo macOS 1.0.5 的游戏模式设置" width="900">
+  <img src="docs/images/settings.png" alt="Wuwa Tappo macOS 1.0.6 的游戏模式设置" width="900">
 </p>
 
 ## 从源码构建
@@ -48,7 +47,7 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 
 ```sh
 git clone https://github.com/lliooly/wuwa-tappo-assets.git
-git -C wuwa-tappo-assets checkout 478ae2fdf4f1308189df87a5b249cd0deb1dfb64
+git -C wuwa-tappo-assets checkout 5b5d914e017e85505a3e7518f01a3ba8f167daca
 git clone https://github.com/lliooly/wuwa-tappo-mac.git
 cd wuwa-tappo-mac
 python3 scripts/build-macos.py
