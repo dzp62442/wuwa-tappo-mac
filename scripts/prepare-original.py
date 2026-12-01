@@ -186,6 +186,9 @@ def prepare(resources):
     function Em(){Ms(!$t.value)}
     """
     for before, after, reason in [
+        ('F.value=F.value.map(R=>R.preset_id===e?l:R),j.value===e&&$e(),mt(Oe("bags_preset_saved"))',
+         'F.value=F.value.map(R=>R.preset_id===e?l:R),mt(Oe("bags_preset_saved"))',
+         'Keep the selected preset after saving so later appearance edits can update the same slot'),
         # WebKit may cache a font copy for every distinct text run. Reuse glyph runs.
         ('xe("div",e0,_l(ft.value),1)',
          'xe("div",e0,[(Ee(!0),Ge(Fr,null,Lr(Array.from(_l(ft.value)),(glyph,index)=>(Ee(),Ge("span",{key:index,style:"display:inline-block"},_l(glyph),1))),128))])',
