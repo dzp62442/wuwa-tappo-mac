@@ -3,21 +3,21 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-BGIVWra7.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-BIjyJvO4.js', import.meta.url), 'utf8');
 const start = source.indexOf('let followSystemGameMode=');
-const end = source.indexOf('async function su(){', start);
+const end = source.indexOf('async function Du(){', start);
 assert(start >= 0 && end > start, 'Missing shipped Game Mode adapter');
 
 function fixture(gameMode) {
   const preferences = { gameMode, autoGameModeOnFullscreen: true };
   const effective = { value: gameMode };
-  const methods = vm.runInNewContext(source.slice(start, end) + ';({updateSystemGameMode,om,nm})', {
+  const methods = vm.runInNewContext(source.slice(start, end) + ';({updateSystemGameMode,Em,Tm})', {
     window: { __MACOS_SYSTEM_GAME_MODE__: { enabled: true, active: null }, addEventListener() {} },
-    Et: effective, kt: async () => {}, Hn: patch => Object.assign(preferences, patch),
-    Tu: () => {}, bv: () => {}, vt: () => preferences, Kr: false,
+    $t: effective, Et: async () => {}, Vn: patch => Object.assign(preferences, patch),
+    rf: () => {}, jv: () => {}, ht: () => preferences, ra: false,
   });
   return {
-    preferences, effective, fullscreen: methods.nm, toggle: methods.om,
+    preferences, effective, fullscreen: methods.Tm, toggle: methods.Em,
     system: (active, enabled = true) => methods.updateSystemGameMode({ active, enabled }),
   };
 }

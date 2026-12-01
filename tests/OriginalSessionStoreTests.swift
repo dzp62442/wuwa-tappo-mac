@@ -14,6 +14,11 @@ import Foundation
         let restored = OriginalSessionStore(service: service)
         precondition(restored.snapshot()["infoToken"]?["value"] as? String == "isolated-test-token")
         precondition(restored.snapshot()["lastLoginTime"]?["value"] as? String == "123")
+        let absoluteExpiry = Date().timeIntervalSince1970 * 1000 + 3_600_000
+        try store.set(name: "infoToken", value: "renewed-token", days: 1.0 / 24, expiresAt: absoluteExpiry)
+        precondition(OriginalSessionStore(service: service).snapshot()["infoToken"]?["expires"] as? Double == absoluteExpiry)
+        do { try store.set(name: "infoToken", value: "invalid", days: 1, expiresAt: .infinity); fatalError("Infinite expiry accepted") } catch {}
+        do { try store.set(name: "infoToken", value: "invalid", days: 1, expiresAt: absoluteExpiry + 4000 * 86_400_000); fatalError("Unbounded expiry accepted") } catch {}
         try store.set(name: "infoToken", value: "", days: -1)
         precondition(OriginalSessionStore(service: service).snapshot()["infoToken"] == nil)
         do { try store.set(name: "unsupported", value: "value", days: 7); fatalError("Unknown key accepted") } catch {}

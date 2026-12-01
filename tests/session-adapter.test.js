@@ -35,3 +35,22 @@ test('session expiry, native cross-window snapshots and persistence failures', a
   await assert.rejects(session.flush(), /could not be saved/);
   assert.throws(() => session.set('unsupported', 'value', 7), /Unsupported/);
 });
+
+test('official Date expiry is persisted exactly even when earlier session writes are still pending', async () => {
+  const calls = []; let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const session = client(async payload => { calls.push(payload); if (calls.length === 1) await gate; });
+  session.set('lang', 'zh', 7);
+  const expires = new Date(Date.now() + 3600000);
+  session.set('infoToken', 'renewed-token', expires);
+  session.set('lastLoginTime', String(expires.getTime()), expires);
+  assert.equal(session.get('infoToken'), 'renewed-token');
+  release(); await session.flush();
+  for (const payload of calls.slice(1)) {
+    assert.equal(payload.expiresAt, expires.getTime());
+    assert(payload.days > 0 && payload.days < 1);
+  }
+  session.set('infoToken', 'expired', new Date(1));
+  assert.equal(session.get('infoToken'), null);
+  assert.throws(() => session.set('infoToken', 'invalid', new Date(NaN)), /Invalid session expiry/);
+});

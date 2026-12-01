@@ -1,0 +1,1 @@
+import{ei as t,ej as a,p as i,df as r}from"./index-xsA2MGQ8.js";async function o(){await t(),await a();try{await i("exit_app")}catch(e){console.error("[quitApp] exit_app failed",e)}}async function s(){await t(),await a();try{await r()}catch(e){console.error("[restartApp] relaunch failed",e)}}export{o as quitApp,s as restartApp};

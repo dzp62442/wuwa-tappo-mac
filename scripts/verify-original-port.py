@@ -7,7 +7,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'recovered/wuwa-tappo-cn-1.0.5/frontend'
+SOURCE = ROOT / 'recovered/wuwa-tappo-cn-1.0.6/frontend'
 STAGED = ROOT / 'dist/Wuwa Tappo.app/Contents/Resources/original'
 manifest = json.loads((STAGED / 'adapter-manifest.json').read_text())
 recovery = json.loads((SOURCE.parent / 'manifest.json').read_text())
@@ -22,7 +22,7 @@ if executable.exists():
         for chunk in iter(lambda: stream.read(1024 * 1024), b''):
             digest.update(chunk)
     assert digest.hexdigest() == recovery['sourceSha256'], 'Archived Windows source executable changed'
-allowed = {'index.html', 'assets/index-BelNnexT.js', 'assets/index-BGIVWra7.js', 'assets/index-Gk2CevxF.js', 'assets/login-D7Mrat3T.js'}
+allowed = {'index.html', 'assets/index-xsA2MGQ8.js', 'assets/index-BIjyJvO4.js', 'assets/index-BCb7EsMS.js', 'assets/login-BrmTnfVB.js'}
 changed = []
 for entry in manifest['sourceFiles']:
     path = entry['path']
@@ -32,6 +32,10 @@ for entry in manifest['sourceFiles']:
         assert path in allowed, f'Undeclared release modification: {path}'
         changed.append(path)
 assert set(changed) == allowed
+official_css = {path for path in archived if path.endswith('.css')}
+assert {path.relative_to(STAGED).as_posix() for path in STAGED.rglob('*.css')
+        if 'library' not in path.relative_to(STAGED).parts} == official_css, 'A non-official stylesheet overrides the Windows UI'
+assert 'macos-panel.css' not in (STAGED / 'index.html').read_text(), 'Custom panel theme was injected'
 for path in [ROOT / 'native/OriginalFrontend.swift', STAGED / 'audit.js']:
     for module in re.findall(r"wuwa://app/(assets/[^'\"\s]+\.js)", path.read_text()):
         assert (STAGED / module).is_file(), f'{path.name} imports missing release module: {module}'
@@ -43,6 +47,7 @@ asset_map = json.loads(asset_map.split('=', 1)[1].removesuffix(';'))
 from urllib.parse import unquote, urlsplit
 for url in asset_map.values():
     assert (STAGED / unquote(urlsplit(url).path).lstrip('/')).is_file(), url
-assert len(json.loads((STAGED / 'public/atlas.json').read_text())['data']) == 899
+assert len(json.loads((STAGED / 'public/atlas.json').read_text())['data']) == 929
 print(f'PASS: {len(archived)} recovered files match extraction manifest; only {len(changed)} staged files patched')
-print(f'PASS: release JS syntax, {len(asset_map)} explicit local asset mappings, 899 public gallery entries')
+print(f'PASS: release JS syntax, {len(asset_map)} explicit local asset mappings, 929 public gallery entries')
+print(f'PASS: all {len(official_css)} official stylesheets unchanged; no custom panel theme')

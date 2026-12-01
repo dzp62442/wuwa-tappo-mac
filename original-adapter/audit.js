@@ -36,10 +36,10 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
           throw Error('Empty synthesis submission was enabled');
         }
         const [selectStyle, submitStyle] = [getComputedStyle(quickSelect), getComputedStyle(submit)];
-        const selectColor = quickSelect.disabled ? 'rgb(241, 226, 201)' : 'rgb(255, 216, 163)';
-        if (selectStyle.backgroundColor !== selectColor || submitStyle.backgroundColor !== 'rgb(241, 226, 201)' ||
-            selectStyle.borderTopLeftRadius !== '17px' || submitStyle.borderTopLeftRadius !== '17px') {
-          throw Error('Synthesis buttons lost their rounded warm colors');
+        if (selectStyle.backgroundColor !== 'rgb(254, 210, 145)' || submitStyle.backgroundColor !== 'rgb(254, 210, 145)' ||
+            selectStyle.borderTopLeftRadius !== '20px' || submitStyle.borderTopLeftRadius !== '20px' ||
+            !submitStyle.filter.includes('grayscale(1)')) {
+          throw Error('Synthesis buttons differ from the official 1.0.6 stylesheet');
         }
         slots.push(count);
       }
@@ -48,7 +48,7 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
   }
   let roomInput, roomControls;
   if (key === 'room') {
-    const panelModule = await import('wuwa://app/assets/index-Gk2CevxF.js');
+    const panelModule = await import('wuwa://app/assets/index-BCb7EsMS.js');
     if (!panelModule.default.setup.toString().includes('roomIdInput:a')) throw Error('Running panel module lacks the current local input echo patch');
     window.__ORIGINAL_DIAGNOSTICS__.roomTrace = [];
     const input = section.querySelector('input');
@@ -90,7 +90,7 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
       const leave = section.querySelector('.leave-room-btn');
       const members = section.querySelector('.room-members');
       if (!leave || leave.disabled || !members || members.children.length !== 2) throw Error('Joined room controls did not render');
-      if (getComputedStyle(leave).backgroundColor !== 'rgb(255, 216, 163)' ||
+      if (getComputedStyle(leave).backgroundColor !== 'rgb(254, 210, 145)' ||
           getComputedStyle(members).borderTopWidth !== '0px' ||
           getComputedStyle(leave.parentElement.querySelector('.room-number-copy')).backgroundImage === 'none' ||
           getComputedStyle(members.querySelector('.room-visible-btn')).backgroundImage === 'none') {
@@ -141,13 +141,13 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
   if (key === 'setting') {
     const settings = window.__WUWA_ORIGINAL__;
     const ipc = window.__TAURI_INTERNALS__;
-    const heading = section.querySelector('.setting-game-mode-heading');
+    const heading = section.querySelector('.setting-group-heading');
     const actions = [...section.querySelectorAll('.setting-btns .common-btn')];
     const versionActions = section.querySelectorAll('.setting-item-version .setting-btn');
     if (!heading || getComputedStyle(heading).backgroundColor !== 'rgba(0, 0, 0, 0)' ||
-        getComputedStyle(heading).borderTopWidth !== '0px') throw Error('Game Mode heading still has a card');
+        getComputedStyle(heading).borderTopWidth !== '0px') throw Error('Official setting group heading differs');
     if (actions.length < 3 || versionActions.length !== 2 ||
-        actions.some(button => getComputedStyle(button).backgroundColor !== 'rgb(255, 216, 163)')) {
+        actions.some(button => getComputedStyle(button).backgroundColor !== 'rgb(254, 210, 145)')) {
       throw Error('Settings actions lost their grouped button treatment');
     }
     const shortcuts = await ipc.invoke('get_app_shortcuts');
@@ -157,7 +157,7 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
     if (rejected !== 'duplicate') throw Error('Native shortcut error lost original primitive-string contract');
     nativeErrorCodes = {duplicate:rejected};
     // Exercise only reversible local display options, never autostart or account actions.
-    for (const [name, field] of [['禁用拖动','windowPassthrough'], ['鼠标悬停','hoverAutoHide'], ['总是展示宝箱','alwaysShowChest'], ['始终置顶','alwaysOnTop'], ['禁用指针监控','disablePointerMonitoring']]) {
+    for (const [name, field] of [['禁用拖动','windowPassthrough'], ['鼠标悬停','hoverAutoHide'], ['总是展示宝箱','alwaysShowChest'], ['始终置顶','alwaysOnTop'], ['禁用指针监控','disablePointerMonitoring'], ['随机更换角色','randomCharacter'], ['随机更换配件','randomAccessory']]) {
       const row = [...section.querySelectorAll('.setting-item')].find(row => row.querySelector('.setting-title')?.textContent.includes(name));
       const input = row?.querySelector('input[type=checkbox]');
       if (!input) throw Error(`Missing original display setting: ${name}`);
@@ -168,8 +168,9 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
       if (settings.loadDesktopCatSettings()[field] !== before) throw Error(`Original setting not restored: ${field}`);
       localSettings.push(field);
     }
-    for (const [index, field, value] of [[0,'windowOpacity',73],[1,'petScale',125]]) {
-      const input = section.querySelectorAll('input[type=range]')[index];
+    for (const [name, field, value] of [['透明度','windowOpacity',73],['桌宠大小','petScale',125],['输入时随机发送表情','randomEmoteProbability',17]]) {
+      const row = [...section.querySelectorAll('.setting-item')].find(row => row.querySelector('.setting-title')?.textContent.includes(name));
+      const input = row?.querySelector('input[type=range]');
       if (!input) throw Error(`Missing original slider: ${field}`);
       const before = Number(input.value);
       input.value = value; input.dispatchEvent(new Event('input', {bubbles:true})); await wait(250);
@@ -187,6 +188,25 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
     blockedRequests:[...window.__ORIGINAL_DIAGNOSTICS__.blockedNetwork]};
 };
 
+window.__ORIGINAL_AUDIT_LIFECYCLE__ = async function() {
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const samples = [];
+  // Always sample the same mounted page after each cycle. This includes settings
+  // event subscriptions, dropdown handlers and the original atlas component.
+  for (let cycle = 0; cycle < 12; cycle++) {
+    for (const key of ['setting', 'room', 'atlas', 'exchange', 'bag']) {
+      document.querySelector(`.tab-btn__icon--${key}`).closest('button').click();
+      await wait(120);
+    }
+    samples.push({ ...window.__ORIGINAL_DIAGNOSTICS__.lifecycle });
+  }
+  const baseline = samples[2];
+  if (samples.slice(3).some(value => value.callbacks !== baseline.callbacks || value.listeners !== baseline.listeners)) {
+    throw Error('Page lifecycle retained event subscriptions: ' + JSON.stringify(samples));
+  }
+  return { pageSwitches: 60, samples, stableAfterWarmup: true };
+};
+
 window.__ORIGINAL_AUDIT_MAIN__ = async function() {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const assert = (condition, message) => { if (!condition) throw Error(message); };
@@ -199,11 +219,11 @@ window.__ORIGINAL_AUDIT_MAIN__ = async function() {
   const originalRole = roles.find(item => item.asset_name.replace(/\.png$/, '') === snapshot.selectedRoleId);
   const otherRole = roles.find(item => item !== originalRole);
   assert(originalRole && otherRole, 'Initial stock requires two original role choices');
-  const api = await import('wuwa://app/assets/index-BelNnexT.js');
+  const api = await import('wuwa://app/assets/index-xsA2MGQ8.js');
   let restoreRole = false;
   const selectRole = async item => {
     const role = item.asset_name.replace(/\.png$/, '');
-    await api.dc('cat-panel-action', {type:'select-appearance', item});
+    await api.dj('cat-panel-action', {type:'select-appearance', item});
     const started = performance.now();
     while (performance.now()-started < 3000) {
       const head = document.querySelector('.cat-stack__face'), body = document.querySelector('.cat-stack__base');
@@ -262,8 +282,8 @@ window.__ORIGINAL_AUDIT_BUSINESS__ = async function() {
     for (let n=0; n<60; n++) { if (condition()) return; await wait(50); }
     throw Error(message);
   };
-  const api = await import('wuwa://app/assets/index-BelNnexT.js');
-  const action = value => api.dc('cat-panel-action', value);
+  const api = await import('wuwa://app/assets/index-xsA2MGQ8.js');
+  const action = value => api.dj('cat-panel-action', value);
   document.querySelector('.tab-btn__icon--bag').closest('button').click();
   await until(() => state()?.activeTab === 'bag', 'Bag snapshot did not synchronize');
   assert(!state().isLoggedIn, 'Business audit requires original unauthenticated state');
@@ -321,8 +341,8 @@ window.__ORIGINAL_AUDIT_BUSINESS__ = async function() {
 
 window.__ORIGINAL_AUDIT_EMOTE__ = async function() {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const api = await import('wuwa://app/assets/index-BelNnexT.js');
-  await api.dc('cat-panel-action', {type:'emote-preview-active', active:true});
+  const api = await import('wuwa://app/assets/index-xsA2MGQ8.js');
+  await api.dj('cat-panel-action', {type:'emote-preview-active', active:true});
   try {
     for (let n=0; n<40 && !document.querySelector('.emotion-dot'); n++) await wait(50);
     const buttons = [...document.querySelectorAll('.emotion-dot')];
@@ -337,5 +357,5 @@ window.__ORIGINAL_AUDIT_EMOTE__ = async function() {
     await wait(1000);
     if (document.querySelector('.local-emotion-bubble')) throw Error('Original emote bubble was not removed after animation');
     return {fanButtons:buttons.length, bubbleImageLoaded:true, floatAnimation:true, animationCleanup:true};
-  } finally { await api.dc('cat-panel-action', {type:'emote-preview-active', active:false}); }
+  } finally { await api.dj('cat-panel-action', {type:'emote-preview-active', active:false}); }
 };

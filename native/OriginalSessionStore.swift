@@ -27,12 +27,15 @@ final class OriginalSessionStore {
         values.filter { Self.allowed.contains($0.key) && ($0.value["expires"] as? Double ?? 0) > Date().timeIntervalSince1970 * 1000 }
     }
 
-    func set(name: String, value: String, days: Double) throws {
+    func set(name: String, value: String, days: Double, expiresAt: Double? = nil) throws {
         guard Self.allowed.contains(name), value.utf8.count <= 32_768,
               days.isFinite, abs(days) <= 3650 else { throw CocoaError(.coderInvalidValue) }
+        let now = Date().timeIntervalSince1970 * 1000
+        let expiry = expiresAt ?? (now + days * 86_400_000)
+        guard expiry.isFinite, abs(expiry - now) <= 3650 * 86_400_000 else { throw CocoaError(.coderInvalidValue) }
         var next = snapshot()
-        if days <= 0 || value.isEmpty { next.removeValue(forKey: name) }
-        else { next[name] = ["value": value, "expires": Date().timeIntervalSince1970 * 1000 + days * 86_400_000] }
+        if days <= 0 || expiry <= now || value.isEmpty { next.removeValue(forKey: name) }
+        else { next[name] = ["value": value, "expires": expiry] }
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                     kSecAttrService as String: service, kSecAttrAccount as String: account]
         if next.isEmpty {

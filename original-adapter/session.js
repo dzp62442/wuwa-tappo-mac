@@ -11,14 +11,17 @@
     },
     set(name, value, days) {
       if (!valid.has(name)) throw new Error('Unsupported session value');
-      value = String(value); days = Number(days);
+      value = String(value);
+      const absolute = Object.prototype.toString.call(days) === '[object Date]';
+      const expiresAt = absolute ? days.getTime() : Date.now() + Number(days) * 86400000;
+      days = absolute ? (expiresAt - Date.now()) / 86400000 : Number(days);
       if (!Number.isFinite(days)) throw new Error('Invalid session expiry');
       if (days <= 0 || !value) delete values[name];
-      else values[name] = { value, expires: Date.now() + days * 86400000 };
+      else values[name] = { value, expires: expiresAt };
       // Serialize writes so the two original setCookie calls cannot race.
       pending = pending.then(async () => {
         try {
-          await window.webkit.messageHandlers.originalSession.postMessage({ name, value, days });
+          await window.webkit.messageHandlers.originalSession.postMessage({ name, value, days, expiresAt });
           failure = undefined;
         } catch (error) { failure = new Error('Login session could not be saved'); }
       });

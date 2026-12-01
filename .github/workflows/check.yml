@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: lliooly/wuwa-tappo-assets
-          ref: 478ae2fdf4f1308189df87a5b249cd0deb1dfb64
+          ref: 5b5d914e017e85505a3e7518f01a3ba8f167daca
           path: wuwa-tappo-assets
           persist-credentials: false
       - name: Set up Node.js
@@ -60,9 +60,10 @@ jobs:
           npm test
           python3 scripts/verify-original-port.py
           python3 scripts/verify-package.py
-      - name: Verify native storage and Game Mode monitoring
+      - name: Verify native storage, resources and Game Mode monitoring
         if: runner.os == 'macOS'
         run: |
           python3 scripts/verify-click-store.py
           python3 scripts/verify-session-store.py
           python3 scripts/verify-game-mode.py
+          python3 scripts/verify-resource-directory.py

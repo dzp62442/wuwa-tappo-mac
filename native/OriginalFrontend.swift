@@ -19,10 +19,12 @@ private final class OriginalWebView: WKWebView {
 }
 
 final class OriginalAssetScheme: NSObject, WKURLSchemeHandler {
-    let root: URL
-    init(root: URL) { self.root = root }
+    private let directory: OriginalResourceDirectory
+    var root: URL { directory.url }
+    init(root: URL) { directory = OriginalResourceDirectory(url: root) }
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url, url.host == "app" else { task.didFailWithError(CocoaError(.fileReadNoPermission)); return }
+        let root = self.root
         let path = url.path.removingPercentEncoding ?? url.path
         let file = root.appendingPathComponent(path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))).standardizedFileURL.resolvingSymlinksInPath()
         guard file.path.hasPrefix(root.standardizedFileURL.path + "/"), let data = try? Data(contentsOf: file) else {
@@ -40,7 +42,7 @@ final class OriginalAssetScheme: NSObject, WKURLSchemeHandler {
 }
 
 final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScriptMessageHandler, WKNavigationDelegate {
-    let resources: URL
+    var resources: URL { source.root }
     var windows: [String: NSWindow] = [:]
     var views: [String: WKWebView] = [:]
     var lastSnapshot: [String: Any]?
@@ -100,7 +102,6 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     private let online = !CommandLine.arguments.contains("--offline") && !CommandLine.arguments.contains("--original-preview") && !CommandLine.arguments.contains("--original-audit")
 
     init(resources: URL) {
-        self.resources = resources.appendingPathComponent("original")
         self.source = OriginalAssetScheme(root: resources.appendingPathComponent("original"))
         super.init()
         systemGameModeFollowing = supportsSystemGameMode && UserDefaults.standard.bool(forKey: "followSystemGameMode")
@@ -323,7 +324,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
                   let name = body["name"] as? String, let value = body["value"] as? String,
                   let days = body["days"] as? Double else { replyHandler(nil, "Invalid session request"); return }
             do {
-                try sessionStore.set(name: name, value: value, days: days)
+                try sessionStore.set(name: name, value: value, days: days, expiresAt: body["expiresAt"] as? Double)
                 let snapshot = sessionStore.snapshot()
                 for view in views.values where view !== message.webView {
                     view.callAsyncJavaScript("window.__MACOS_SESSION__.receive(snapshot)", arguments: ["snapshot": snapshot], in: nil, in: .page, completionHandler: nil)
@@ -414,7 +415,10 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let entry = message.body as? [String: Any] else { return }
         let text = redactOriginalLog("[\(entry["label"] ?? "")] \(entry["kind"] ?? ""): \(entry["value"] ?? "")")
-        if ["error", "rejection"].contains(entry["kind"] as? String ?? "") { runtimeErrors.append(text) }
+        if ["error", "rejection"].contains(entry["kind"] as? String ?? "") {
+            runtimeErrors.append(text)
+            if runtimeErrors.count > 200 { runtimeErrors.removeFirst(runtimeErrors.count - 200) }
+        }
         NSLog("Original %@", text)
     }
 
@@ -898,7 +902,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
 
     func requestQuit(onFailure: ((Error) -> Void)? = nil) {
         guard let view = views["main"] else { onFailure?(CocoaError(.coderInvalidValue)); return }
-        view.callAsyncJavaScript("const m=await import('wuwa://app/assets/quitApp-UMRgPMAI.js');await m.quitApp();", arguments: [:], in: nil, in: .page) { result in
+        view.callAsyncJavaScript("const m=await import('wuwa://app/assets/quitApp-CulLCdGV.js');await m.quitApp();", arguments: [:], in: nil, in: .page) { result in
             if case .failure(let error) = result { onFailure?(error) }
         }
     }
@@ -954,6 +958,24 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
                         self.views["main"]!.callAsyncJavaScript("return await window.__ORIGINAL_AUDIT_EMOTE__()", arguments: [:], in: nil, in: .page) { continuation.resume(with: $0) }
                     }
                     nativeChecks["emoteAnimation"] = emote
+                    let lifecycle: Any = try await withCheckedThrowingContinuation { continuation in
+                        self.views["panel"]!.callAsyncJavaScript("return await window.__ORIGINAL_AUDIT_LIFECYCLE__()", arguments: [:], in: nil, in: .page) { continuation.resume(with: $0) }
+                    }
+                    nativeChecks["pageLifecycle"] = lifecycle
+                    for _ in 0..<5 {
+                        weak var released: OriginalFrontend?
+                        autoreleasepool {
+                            var fixture: OriginalFrontend? = OriginalFrontend(resources: self.resources.deletingLastPathComponent())
+                            released = fixture
+                            fixture!.create(label: "memory-fixture", route: "/about")
+                            fixture!.stop()
+                            fixture = nil
+                        }
+                        guard released == nil else {
+                            throw NSError(domain: "OriginalAudit", code: 1, userInfo: [NSLocalizedDescriptionKey: "Stopped WebView retained its frontend owner"])
+                        }
+                    }
+                    nativeChecks["stoppedFrontendReleaseCycles"] = 5
                     self.auditMainAndFinish(path: path, results: results, nativeChecks: nativeChecks)
                 } catch { self.failAudit(path, "Native integration: \(String(describing: error))") }
             }
@@ -1146,8 +1168,8 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
                 ["native": 79, "code": "F18", "key": "F18"], ["native": 80, "code": "F19", "key": "F19"],
                 ["native": 90, "code": "F20", "key": "F20"]]
             let recorded = try await script("""
-                const m = await import('wuwa://app/assets/index-BelNnexT.js');
-                return samples.map(s => m.cc(new KeyboardEvent('keydown',{code:s.code,key:s.key,ctrlKey:true})).key);
+                const m = await import('wuwa://app/assets/index-xsA2MGQ8.js');
+                return samples.map(s => m.cf(new KeyboardEvent('keydown',{code:s.code,key:s.key,ctrlKey:true})).key);
                 """, arguments: ["samples": samples]) as? [Int] ?? []
             try require(recorded == samples.map { virtualKey($0["native"] as! Int) }, "Native shortcuts differ from the original key recorder")
             keySamples = samples.count
@@ -1390,7 +1412,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
             do {
                 let result: Any = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Any, Error>) in
                     view.callAsyncJavaScript("""
-                const api = await import('wuwa://app/assets/index-BelNnexT.js');
+                const api = await import('wuwa://app/assets/index-xsA2MGQ8.js');
                 const store = window.__WUWA_ORIGINAL__?.globalStore;
                 const sdk = typeof KrSDK !== 'undefined' ? KrSDK : null;
                 return {gameMode: window.__WUWA_ORIGINAL__?.loadDesktopCatSettings().gameMode, network: api.Y.value.status, loggedIn: !!store?.isLoggedIn,
@@ -1404,6 +1426,9 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
                   hasUidForm: !!document.querySelector('.uid-cont'),
                   socketTransport: window.__ORIGINAL_DIAGNOSTICS__?.socketTransport || null,
                   socketEventCounts: window.__ORIGINAL_DIAGNOSTICS__?.socketEventCounts || null,
+                  failedPetImages: [...document.querySelectorAll('.cat-stack > img.cat, .cat-friend--stack > img.cat')]
+                    .filter(image => image.complete && image.naturalWidth === 0)
+                    .map(image => ({layer: image.className, src: image.currentSrc || image.src})),
                   errorCount: window.__ORIGINAL_DIAGNOSTICS__?.errors.length || 0};
                 """, arguments: [:], in: nil, in: .page) { continuation.resume(with: $0) }
                 }
@@ -1433,10 +1458,29 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         networkMonitor.cancel()
         socketBridge?.stop()
         onlineReportTimer?.invalidate()
+        onlineReportTimer = nil
         pointerTimer?.invalidate()
+        pointerTimer = nil
         if let resizeMonitor = resizeMonitor { NSEvent.removeMonitor(resizeMonitor) }
         if let mouseDownMonitor = mouseDownMonitor { NSEvent.removeMonitor(mouseDownMonitor) }
+        resizeMonitor = nil
+        mouseDownMonitor = nil
         lastMouseDown = nil
-        windows.values.forEach { $0.orderOut(nil) }
+        // WKUserContentController retains its handlers. Break the owner -> view
+        // -> content controller -> owner cycle before releasing the windows.
+        for view in views.values {
+            view.stopLoading()
+            view.navigationDelegate = nil
+            let controller = view.configuration.userContentController
+            for name in ["originalInvoke", "originalSession", "originalSocket"] {
+                controller.removeScriptMessageHandler(forName: name, contentWorld: .page)
+            }
+            controller.removeScriptMessageHandler(forName: "originalLog")
+            controller.removeAllUserScripts()
+        }
+        windows.values.forEach { $0.orderOut(nil); $0.contentView = nil }
+        views.removeAll()
+        windows.removeAll()
+        ready.removeAll()
     }
 }
