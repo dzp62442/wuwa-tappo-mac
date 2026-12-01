@@ -2,7 +2,7 @@
   <img src="docs/images/app-icon.png" alt="Wuwa Tappo" width="96" height="96">
   <h1>Wuwa Tappo · macOS</h1>
   <p>把鸣潮桌宠带到 Mac 桌面</p>
-  <p><strong>1.0.6 · build 19（本地待验收）</strong> · Apple Silicon · macOS 13+</p>
+  <p><strong>1.0.6 · build 20</strong> · Apple Silicon · macOS 13+</p>
   <p><a href="https://github.com/lliooly/wuwa-tappo-mac/releases/latest">下载安装包</a> · <a href="#使用说明">使用说明</a> · <a href="CHANGELOG.md">更新记录</a></p>
 </div>
 
@@ -16,7 +16,7 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 - 内置离线图鉴更新至 929 项，加入锁暝、莉莉的外观和表情。
 - 续期到期时间接入钥匙串，释放取消监听后的回调和停止运行后的 WebView 引用。
 
-本版尚未推送或发布；使用本地构建进行验收。测试步骤见 [1.0.6 测试表](docs/国服1.0.6测试表.md)，核对依据见 [原版恢复分析](recovered/wuwa-tappo-cn-1.0.6/ANALYSIS.md)。
+标准版与全解锁离线版同页发布，分别维护独立存档。测试步骤见 [1.0.6 测试表](docs/国服1.0.6测试表.md)，核对依据见 [原版恢复分析](recovered/wuwa-tappo-cn-1.0.6/ANALYSIS.md)。
 
 <p align="center">
   <img src="docs/images/backpack.png" alt="Wuwa Tappo macOS 1.0.6 的背包界面" width="900">
@@ -26,7 +26,16 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 
 需要 **Apple Silicon Mac 和 macOS 13 或更新版本**。
 
-已发布的 1.0.5 安装包可在 [GitHub Releases](https://github.com/lliooly/wuwa-tappo-mac/releases/tag/v1.0.5) 下载：`Wuwa-Tappo-mac-1.0.5-arm64.zip`，解压后把 `Wuwa Tappo.app` 拖进「应用程序」。同页提供 `SHA256SUMS.txt` 校验下载。
+在 [GitHub Releases · v1.0.6](https://github.com/lliooly/wuwa-tappo-mac/releases/tag/v1.0.6) 选择安装包：
+
+| 版本 | 下载与用途 |
+| --- | --- |
+| 标准联网版 | [Wuwa-Tappo-mac-1.0.6-arm64.zip](https://github.com/lliooly/wuwa-tappo-mac/releases/download/v1.0.6/Wuwa-Tappo-mac-1.0.6-arm64.zip)，使用官方账号、真实背包及联机 |
+| 全解锁离线版 | [Wuwa-Tappo-mac-1.0.6-offline-full-atlas-arm64.zip](https://github.com/lliooly/wuwa-tappo-mac/releases/download/v1.0.6/Wuwa-Tappo-mac-1.0.6-offline-full-atlas-arm64.zip)，在本机自由使用归档的 929 项素材 |
+
+解压后将 `Wuwa Tappo.app` 或 `Wuwa Tappo Offline.app` 拖进「应用程序」。两版可共存；离线版不连接官方账号，不改变线上解锁状态。[离线版说明](docs/离线全解锁版.md)。
+
+同页提供两包独立 `.sha256`、汇总 `SHA256SUMS.txt` 和记录源码／素材提交的 `RELEASE-MANIFEST.json`。
 
 安装包使用 ad-hoc 签名。若 macOS 拦截启动，先尝试打开一次，再到「系统设置 → 隐私与安全性」选择「仍要打开」。
 
@@ -51,6 +60,8 @@ git -C wuwa-tappo-assets checkout 5b5d914e017e85505a3e7518f01a3ba8f167daca
 git clone https://github.com/lliooly/wuwa-tappo-mac.git
 cd wuwa-tappo-mac
 python3 scripts/build-macos.py
+# 可选：构建全解锁离线版
+python3 scripts/build-macos.py --offline-full-atlas
 open 'dist/Wuwa Tappo.app'
 ```
 

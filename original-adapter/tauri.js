@@ -14,7 +14,8 @@
     listeners.delete(id);
   };
   Object.defineProperty(diagnostics, 'lifecycle', {
-    get: () => ({ callbacks: callbacks.size, listeners: listeners.size }),
+    get: () => ({ callbacks: callbacks.size, listeners: listeners.size,
+      eventNames: [...new Set([...listeners.values()].map(listener => listener.event))].sort() }),
   });
   const recordError = value => {
     diagnostics.errors.push(String(value).slice(0, 1500));
