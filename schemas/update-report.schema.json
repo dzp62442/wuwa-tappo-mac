@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Wuwa Tappo update report v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "reportType",
+    "generatedAt",
+    "version",
+    "source",
+    "coverage"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "reportType": {
+      "enum": [
+        "monitor-analysis",
+        "asset-audit",
+        "upstream-sync"
+      ]
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "kind",
+        "location",
+        "installerSha256",
+        "mainExeSha256"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "installer",
+            "executable",
+            "frontend"
+          ]
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1
+        },
+        "installerSha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "mainExeSha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "bundled",
+        "peIcons",
+        "publicAtlas",
+        "cdnContent"
+      ],
+      "properties": {
+        "bundled": {
+          "enum": [
+            "checked",
+            "partial",
+            "skipped",
+            "failed"
+          ]
+        },
+        "peIcons": {
+          "enum": [
+            "checked",
+            "partial",
+            "skipped",
+            "failed"
+          ]
+        },
+        "publicAtlas": {
+          "enum": [
+            "checked",
+            "partial",
+            "skipped",
+            "failed"
+          ]
+        },
+        "cdnContent": {
+          "enum": [
+            "checked",
+            "partial",
+            "skipped",
+            "failed"
+          ]
+        }
+      }
+    }
+  }
+}

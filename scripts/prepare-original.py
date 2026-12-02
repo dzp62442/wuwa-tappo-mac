@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def prepare(resources):
-    source = ROOT / 'recovered/wuwa-tappo-cn-1.0.5/frontend'
+    source = ROOT / 'recovered/wuwa-tappo-cn-1.0.6/frontend'
     recovery = json.loads((source.parent / 'manifest.json').read_text())
     archived = {item['path'].lstrip('/'): item['sha256'] for item in recovery['resources']}
     actual = {str(path.relative_to(source)): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -21,13 +21,11 @@ def prepare(resources):
     shutil.copytree(source, target)
     html = (target / 'index.html').read_text()
     # HTTPS official services are available in normal mode; audit mode stays offline.
-    html = html.replace('<meta charset="UTF-8" />', '''<meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' wuwa: data: blob:; script-src 'self' wuwa: 'unsafe-inline' 'unsafe-eval' https://*.kurogame.com https://*.kurogames.com https://*.kurogames-global.com; style-src 'self' wuwa: 'unsafe-inline' https://*.kurogame.com https://*.kurogames.com; connect-src 'self' wuwa: https://*.kurogame.com https://*.kurogames.com https://*.kurogames-global.com wss://api-mc-wuwatappo.kurogames-global.com; img-src 'self' wuwa: data: blob: https:; frame-src https://*.kurogame.com https://*.kurogames.com; object-src 'none'; base-uri 'self'">''')
+    html = html.replace('<meta charset="UTF-8" />', """<meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' wuwa: data: blob:; script-src 'self' wuwa: 'unsafe-inline' 'unsafe-eval' https://*.kurogame.com https://*.kurogames.com https://*.kurogames-global.com; style-src 'self' wuwa: 'unsafe-inline' https://*.kurogame.com https://*.kurogames.com; connect-src 'self' wuwa: https://*.kurogame.com https://*.kurogames.com https://*.kurogames-global.com wss://api-mc-wuwatappo.kurogames-global.com; img-src 'self' wuwa: data: blob: https:; frame-src https://*.kurogame.com https://*.kurogames.com; object-src 'none'; base-uri 'self'">""")
     html = html.replace('<div id="app"></div>', '<div id="app"></div><script src="./offline-assets.js"></script>')
-    html = html.replace('</head>', '  <link rel="stylesheet" href="./macos-panel.css" />\n  </head>')
     (target / 'index.html').write_text(html)
-    shutil.copy2(ROOT / 'original-adapter/macos-panel.css', target / 'macos-panel.css')
-    entry = target / 'assets/index-BelNnexT.js'
+    entry = target / 'assets/index-xsA2MGQ8.js'
     original = entry.read_text()
     staged = original
     patches = []
@@ -35,7 +33,7 @@ def prepare(resources):
     # A downloaded CJK font can leave a fresh sfnt buffer in WebKit's GPU
     # process on successive redraws. Keep the release's family aliases so the
     # main window, settings and login views all resolve to the same local faces.
-    stylesheet = target / 'assets/index-DMZxgGaC.css'
+    stylesheet = target / 'assets/index-DgN7tvXV.css'
     css = stylesheet.read_text()
     for filename, face in [('975MaruSC-Medium-CqkJPt5f.woff2', 'PingFangSC-Medium'),
                            ('975MaruSC-Bold-iviPgHHc.woff2', 'PingFangSC-Semibold')]:
@@ -65,7 +63,8 @@ def prepare(resources):
             raise ValueError(f'Telemetry adapter drift: {member}')
         staged = staged.replace(before, 'macOSTracking.' + member)
         patches.append({'reason': 'Disable outbound telemetry member', 'member': member, 'count': count})
-    staged = 'const macOSTracking={track(){},setSuperProperties(){},flush(){return Promise.resolve()},getDeviceId(){return ""}};\n' + staged
+    staged = """const macOSTracking={track(){},setSuperProperties(){},flush(){return Promise.resolve()},getDeviceId(){return ""}};
+""" + staged
     replace('isdkSrc="//pro-cdn-sdk.kurogame.com/pro/web-sdk/1.x/kr-sdk.js"',
             'isdkSrc="https://pro-cdn-sdk.kurogame.com/pro/web-sdk/1.x/kr-sdk.js"',
             'Use HTTPS SDK script instead of inheriting custom wuwa scheme')
@@ -78,6 +77,9 @@ def prepare(resources):
             'function shouldDeferRemoteDictionary(){return window.__MACOS_ONLINE__&&(networkSnapshot.value.status==="offline"||networkSnapshot.value.status==="reconnecting"||networkSnapshot.value.status==="degraded")}', 'Respect network gate only in online mode')
     replace('function atlas(){const e={loading:!1,reload:!0};return jsonpClient.get("api/common/atlas",{},e)}',
             'function atlas(){const local=()=>fetch("wuwa://app/public/atlas.json").then(r=>r.json());if(!window.__MACOS_ONLINE__)return local();return jsonpClient.get("api/common/atlas",{},{loading:!1,reload:!0}).catch(error=>{if(isNetworkApiError(error))return local();throw error})}', 'Use live public atlas and archived network-error fallback')
+    replace('n=await fetchDiagnosticJson("CONFIG","filter_order",t);',
+            'n=await fetchDiagnosticJson("CONFIG","filter_order",t).catch(error=>{if(!window.__MACOS_ONLINE__)throw error;return fetch("wuwa://app/public/app/filter/filter-order.json").then(r=>r.json())});',
+            'Keep official filter ordering available when the remote configuration is unavailable')
     network_start = staged[staged.index('function startNetworkMonitoring(){'):staged.index('function stopNetworkMonitoring(){')]
     replace(network_start, network_start.replace('function startNetworkMonitoring(){', 'function startNetworkMonitoring(){if(!window.__MACOS_ONLINE__){if(!started){started=true;setSnapshot({status:"offline",reason:"macos-local-only",retryAttempt:0})}return}'),
             'Preserve original network monitor with explicit offline audit mode')
@@ -136,26 +138,23 @@ def prepare(resources):
     replace('applyClickReportSuccess(e){const t=parseClickCount(e);this.userInfo&&(this.userInfo={...this.userInfo,total_click_count:t}),this.setLocalClickCount(0),this.serverClickSpend=0}',
             'applyClickReportSuccess(e){const t=parseClickCount(e),n=this.cumulativeClickCount,s=Math.max(this.serverClickTotal,t);this.userInfo&&(this.userInfo={...this.userInfo,total_click_count:s}),this.setLocalClickCount(isFrozenClickCount(s)?0:Math.max(0,n-s)),this.serverClickSpend=0}',
             'Keep clicks received while a report is in flight and never roll back a newer confirmed total')
-    replace('r=o.preset_id??o.id,i=toFiniteNumber(o.character_asset_id)',
-            'r=toFiniteNumber(o.preset_id??o.id),i=toFiniteNumber(o.character_asset_id)',
-            'Preserve numeric preset IDs encoded as strings instead of replacing them with list positions')
     entry.write_text(staged)
-    main_file = target / 'assets/index-BGIVWra7.js'
+    main_file = target / 'assets/index-BIjyJvO4.js'
     main_text = main_file.read_text()
     room_drag_handlers = """let macRoomDragPointer = null;
     function beginMacRoomDrag(member, event) {
         if (!window.__MACOS_DIRECT_MOUSE__ || !event.isPrimary || event.button !== 0 ||
-            macRoomDragPointer !== null || !ot.value || On.value || ln.value || vo(member.id)) return;
+            macRoomDragPointer !== null || !vt.value || vn.value || Mn.value || Io(member.id)) return;
         const shell = event.currentTarget;
-        El(member, event.clientX, event.clientY, shell);
-        if (Tt.value !== member.id) return;
+        nc(member, event.clientX, event.clientY, shell);
+        if (Bt.value !== member.id) return;
         macRoomDragPointer = { id: event.pointerId, shell };
         shell.setPointerCapture(event.pointerId);
         event.preventDefault();
     }
     function moveMacRoomDrag(event) {
-        if (event.pointerId === macRoomDragPointer?.id && !On.value && !Wt.value) {
-            rp(event.clientX, event.clientY);
+        if (event.pointerId === macRoomDragPointer?.id && !vn.value && !In.value) {
+            Op(event.clientX, event.clientY);
         }
     }
     function finishMacRoomDrag(event) {
@@ -165,102 +164,107 @@ def prepare(resources):
     }
     function clearMacRoomDrag() {
         macRoomDragPointer = null;
-        xl();
-        Cn(false);
+        oc();
+        Pn(false);
     }
     function removeMacRoomDragShell(vnode) {
         if (macRoomDragPointer?.shell === vnode.el) clearMacRoomDrag();
     }
     """
-    bag_loader = main_text[main_text.index('let ne=null;async function ee(){if(!A.isLoggedIn)'):
-                           main_text.index('let de=null;async function $e(){return de||')]
+    bag_loader = main_text[main_text.index('let He=null;async function Rt(){if(!S.isLoggedIn)'):
+                           main_text.index('let ut=null;async function at(){return ut||')]
     for before, after, reason in [
-        (bag_loader, '''let ne = null, bagSession = null;
-        async function ee() {
-            if (!A.isLoggedIn) { ne = null; bagSession = null; B.value = false; Q(); return; }
-            const session = tn("infoToken");
-            if (ne && bagSession === session) return ne;
+        (bag_loader, '''let He = null, bagSession = null;
+        async function Rt() {
+            if (!S.isLoggedIn) { He = null; bagSession = null; N.value = false; me(); return; }
+            const session = cn("infoToken");
+            if (He && bagSession === session) return He;
             bagSession = session;
-            x.value = true;
-            const isCurrent = () => A.isLoggedIn && tn("infoToken") === session;
+            E.value = true;
+            const isCurrent = () => S.isLoggedIn && cn("infoToken") === session;
             const read = (async () => {
                 try {
-                    const result = await Sv();
-                    if (isCurrent()) { C.value = Cv(ct(result)); B.value = false; }
+                    const result = await Zv();
+                    if (isCurrent()) { C.value = Qv(ct(result)); N.value = false; }
                 } catch (error) {
                     if (!isCurrent()) return;
-                    B.value = true;
-                    if (!ps(error)) console.warn("[bagList] load failed", error);
+                    N.value = true;
+                    const code = qr(error);
+                    if (code === 10002 || code === 10003) return {authError: error};
+                    if (!Fs(error)) console.warn("[bagList] load failed", error);
                 }
             })();
-            ne = read;
-            try { await read; }
-            finally { if (ne === read) { ne = null; x.value = false; } }
+            He = read;
+            try { return await read; }
+            finally { if (He === read) { He = null; E.value = false; } }
         }''', 'Only share and apply inventory reads from the active session'),
-        ('const I=await(async()=>{await ee();const ae=await rv(',
-         '''const chestSession = tn("infoToken");
+        ('const R=await(async()=>{const ce=await Rt();if(ce)throw ce.authError;const se=await Ov(',
+         '''const chestSession = cn("infoToken");
          const bagBeforeClaim = await Promise.race([
-             ee().then(() => B.value ? null : C.value),
+             Rt().then(result => {
+                 if (result?.authError) throw result.authError;
+                 return N.value ? null : C.value;
+             }),
              d.then(() => null)
          ]);
-         if (!chestSession || tn("infoToken") !== chestSession) return;
-         const I=await(async()=>{const ae=await rv(''',
+         if (!chestSession || cn("infoToken") !== chestSession) return;
+         const R=await(async()=>{const se=await Ov(''',
          'Bound the read-only pre-claim inventory lookup by the existing chest animation'),
-        ('re=ct(ae);Wp(e);const Se=', '''re=ct(ae);
-         if (tn("infoToken") !== chestSession) return {ok:false, reason:"session_changed"};
-         Wp(e);const Se=''',
+        ('be=ct(se);wh(e);const Ie=', '''be=ct(se);
+         if (cn("infoToken") !== chestSession) return {ok:false, reason:"session_changed"};
+         wh(e);const Ie=''',
          'Keep a claim response from changing the balance of a replacement session'),
-        ('if(await d,!I.ok){if(I.reason==="click_consume")',
-         'await d;if(tn("infoToken")!==chestSession||I.reason==="session_changed")return;if(!I.ok){if(I.reason==="click_consume")',
+        ('if(await d,!R.ok){if(R.reason==="click_consume")',
+         'await d;if(cn("infoToken")!==chestSession||R.reason==="session_changed")return;if(!R.ok){if(R.reason==="click_consume")',
          'Present a chest result only to the account that opened it'),
-        ('await Jp(I.assetType,I.assetName,I.data.rarity_type,I.data.asset_id)',
-         'await Jp(I.assetType,I.assetName,I.data.rarity_type,I.data.asset_id,bagBeforeClaim)',
+        ('await Ah(R.assetType,R.assetName,R.data.rarity_type,R.data.asset_id)',
+         'await Ah(R.assetType,R.assetName,R.data.rarity_type,R.data.asset_id,bagBeforeClaim)',
          'Pass the inventory seen before claiming to the reward notification'),
-        ('async function Jp(e,t,o,l){', 'async function Jp(e,t,o,l,bagBeforeClaim){',
+        ('async function Ah(e,t,n,l){', 'async function Ah(e,t,n,l,bagBeforeClaim){',
          'Keep reward presentation independent of concurrent inventory refreshes'),
-        ('const I=Zp(l,_,d),K=Pu(', 'const I=bagBeforeClaim ? Zp(l,_,d,bagBeforeClaim) : null,K=Pu(',
+        ('const R=Ih(l,b,d),Y=of(', 'const R=bagBeforeClaim ? Ih(l,b,d,bagBeforeClaim) : null,Y=of(',
          'Only classify rewards when pre-claim inventory is available'),
-        ('function Zp(e,t,o){', 'function Zp(e,t,o,bagBeforeClaim){',
+        ('function Ih(e,t,n){', 'function Ih(e,t,n,bagBeforeClaim){',
          'Use the pre-claim snapshot for ownership checks'),
-        ('!Xu(l)&&C.value.some(K=>K.asset_id===l', '!Xu(l)&&bagBeforeClaim.some(K=>K.asset_id===l',
+        ('!Ns(l)&&C.value.some(Y=>Y.asset_id===l', '!Ns(l)&&bagBeforeClaim.some(Y=>Y.asset_id===l',
          'Check reward ownership by asset ID in the snapshot'),
-        ('return d?C.value.some(I=>{if((I.quantity??0)<=0)', 'return d?bagBeforeClaim.some(I=>{if((I.quantity??0)<=0)',
+        ('return d?C.value.some(R=>{if((R.quantity??0)<=0)', 'return d?bagBeforeClaim.some(R=>{if((R.quantity??0)<=0)',
          'Check reward ownership by asset name in the same snapshot'),
-        ('function Qp(e){if(e.isDuplicate)', 'function Qp(e){if(e.isDuplicate===null)return "";if(e.isDuplicate)',
+        ('function Rh(e){if(e.isDuplicate)', 'function Rh(e){if(e.isDuplicate===null)return "";if(e.isDuplicate)',
          'Omit the ownership hint when inventory could not be checked in time'),
-        ('const K=Ae();await Pn(K)', '''void (async () => {
+        ('const Y=G();await Z(Y)', '''void (async () => {
              // An in-flight read may have started before the reward was issued.
-             if (ne) await ne;
-             if (tn("infoToken") === chestSession) await Pn(Ae());
+             if (He) await He;
+             if (cn("infoToken") === chestSession) await Z(G());
          })().catch(error => console.warn("[bagList] post-claim refresh failed", error))''',
          'Refresh inventory after the claim without holding the chest interaction lock'),
-        ('function El(e,t,o,l){', room_drag_handlers + 'function El(e,t,o,l){',
+        ('function nc(e,t,n,l){', room_drag_handlers + 'function nc(e,t,n,l){',
          'Drag room members through the WebKit window without global input permission'),
-        ('"data-room-cat-ui-hidden":vo(o.id)?"true":"false",style:Ht(tp(o,l))',
-         '"data-room-cat-ui-hidden":vo(o.id)?"true":"false",style:Ht(tp(o,l)),'
-         'onPointerdown:event=>beginMacRoomDrag(o,event),onPointermove:moveMacRoomDrag,'
+        ('"data-room-cat-ui-hidden":Io(n.id)?"true":"false",style:Xt(Tp(n,l))',
+         '"data-room-cat-ui-hidden":Io(n.id)?"true":"false",style:Xt(Tp(n,l)),'
+         'onPointerdown:event=>beginMacRoomDrag(n,event),onPointermove:moveMacRoomDrag,'
          'onPointerup:finishMacRoomDrag,onPointercancel:finishMacRoomDrag,'
          'onLostpointercapture:finishMacRoomDrag,onVnodeBeforeUnmount:removeMacRoomDragShell',
          'Capture the drag on the selected room member until release or cancellation'),
-        ('async function fu(e,t,o,l,d){', 'async function fu(e,t,o,l,d){if(window.__MACOS_DIRECT_MOUSE__)return;',
+        ('async function Hu(e,t,n,l,d){', 'async function Hu(e,t,n,l,d){if(window.__MACOS_DIRECT_MOUSE__)return;',
          'Avoid dispatching duplicate local mouse gestures from the global input monitor'),
-        ('{const t=Qt(e.payload.x,e.payload.y);t&&rp(t.x,t.y);return}',
-         '{if(!window.__MACOS_DIRECT_MOUSE__){const t=Qt(e.payload.x,e.payload.y);t&&rp(t.x,t.y)}return}',
+        ('{const t=an(e.payload.x,e.payload.y);t&&Op(t.x,t.y);return}',
+         '{if(!window.__MACOS_DIRECT_MOUSE__){const t=an(e.payload.x,e.payload.y);t&&Op(t.x,t.y)}return}',
          'Use window pointer coordinates for room members during a macOS drag'),
-        ('await fu(t,o,xt.value,Ot.value,e.payload.memberId),xl(),await xp()',
-         'await fu(t,o,xt.value,Ot.value,e.payload.memberId),window.__MACOS_DIRECT_MOUSE__||xl(),await xp()',
+        ('await Hu(t,n,fe.value,ye.value,e.payload.memberId),oc(),await sh()',
+         'await Hu(t,n,fe.value,ye.value,e.payload.memberId),window.__MACOS_DIRECT_MOUSE__||oc(),await sh()',
          'Leave room member drag completion to the captured pointer event on macOS'),
     ]:
         if main_text.count(before) != 1:
             raise ValueError(f'Original pointer dispatch patch drift: {reason}')
         main_text = main_text.replace(before, after)
         patches.append({'file': main_file.name, 'reason': reason, 'before': before, 'after': after})
-    reset_before = 'const Jr=new Set,Aa=new Set;'
+    reset_before = 'const ca=new Set,Ki=new Set;'
     if main_text.count(reset_before) != 1:
         raise ValueError('Original key-state reset patch drift')
-    main_text = main_text.replace(reset_before, reset_before + 'window.__MACOS_RESET_INPUT__=()=>{Jr.clear();Aa.clear();rc()};')
-    game_mode_start = main_text.index('function is(e){Hn({gameMode:e})')
-    game_mode_end = main_text.index('async function su(){', game_mode_start)
+    main_text = main_text.replace(reset_before, reset_before + 'window.__MACOS_RESET_INPUT__=()=>{ca.clear();Ki.clear();Tc()};')
+    game_mode_start = main_text.index('function Ms(e){Vn({gameMode:e})')
+    game_mode_end = main_text.index('async function Du(){', game_mode_start)
     game_mode_before = main_text[game_mode_start:game_mode_end]
     game_mode_after = """let followSystemGameMode=window.__MACOS_SYSTEM_GAME_MODE__?.enabled===true,systemGameModeActive=null;
     function updateSystemGameMode(state){
@@ -268,50 +272,53 @@ def prepare(resources):
         followSystemGameMode=state.enabled===true;
         if(typeof state.active==="boolean")systemGameModeActive=state.active;
         if(!followSystemGameMode){
-            void kt("set_macos_effective_game_mode",{enabled:null}).catch(()=>{});
+            void Et("set_macos_effective_game_mode",{enabled:null}).catch(()=>{});
             return;
         }
         if(systemGameModeActive===null)return;
         const value=systemGameModeActive;
-        Hn({gameMode:value});
-        Et.value=value;
-        void kt("set_macos_effective_game_mode",{enabled:value}).catch(()=>{});
-        bv(value);
+        Vn({gameMode:value});
+        $t.value=value;
+        void Et("set_macos_effective_game_mode",{enabled:value}).catch(()=>{});
+        jv(value);
     }
     function receiveSystemGameMode(event){updateSystemGameMode(event.detail)}
-    function is(e){
+    function Ms(e){
         if(followSystemGameMode)return;
-        Hn({gameMode:e});
-        Et.value=e;
-        Tu("game_mode",e);
-        bv(e);
+        Vn({gameMode:e});
+        $t.value=e;
+        rf("game_mode",e);
+        jv(e);
     }
-    function nm(e){
-        if(followSystemGameMode||!vt().autoGameModeOnFullscreen){Kr=false;return}
-        if(e!==Kr){Kr=e;if(Et.value!==e)is(e)}
+    function Tm(e){
+        if(followSystemGameMode||!ht().autoGameModeOnFullscreen){ra=false;return}
+        if(e!==ra){ra=e;if($t.value!==e)Ms(e)}
     }
-    function om(){is(!Et.value)}
+    function Em(){Ms(!$t.value)}
     """
     for before, after, reason in [
+        ('F.value=F.value.map(R=>R.preset_id===e?l:R),j.value===e&&$e(),mt(Oe("bags_preset_saved"))',
+         'F.value=F.value.map(R=>R.preset_id===e?l:R),mt(Oe("bags_preset_saved"))',
+         'Keep the selected preset after saving so later appearance edits can update the same slot'),
         # WebKit may cache a font copy for every distinct text run. Reuse glyph runs.
-        ('Me("div",Rw,Js(w.value),1)',
-         'Me("div",Rw,[(Ie(!0),Ne(Ar,null,Rr(Array.from(Js(w.value)),(glyph,index)=>(Ie(),Ne("span",{key:index,style:"display:inline-block"},Js(glyph),1))),128))])',
+        ('xe("div",e0,_l(ft.value),1)',
+         'xe("div",e0,[(Ee(!0),Ge(Fr,null,Lr(Array.from(_l(ft.value)),(glyph,index)=>(Ee(),Ge("span",{key:index,style:"display:inline-block"},_l(glyph),1))),128))])',
          'Bound desktop counter font cache to individual glyphs'),
-        ('xe(Oe,e=>{', 'xe(Oe,e=>{void kt("set_macos_pointer_monitoring",{enabled:!e}).catch(()=>{});',
+        ('Te(Je,e=>{', 'Te(Je,e=>{void Et("set_macos_pointer_monitoring",{enabled:!e}).catch(()=>{});',
          'Apply pointer monitoring preference changes in AppKit'),
-        ('window.addEventListener("pet-toast-geometry-changed",pu);',
-         'window.addEventListener("pet-toast-geometry-changed",pu);void kt("set_macos_pointer_monitoring",{enabled:!Oe.value}).catch(()=>{});',
+        ('window.addEventListener("pet-toast-geometry-changed",Vu);',
+         'window.addEventListener("pet-toast-geometry-changed",Vu);void Et("set_macos_pointer_monitoring",{enabled:!Je.value}).catch(()=>{});',
          'Apply saved pointer monitoring preference on start'),
         (game_mode_before, game_mode_after, 'Synchronize Tappo with both system Game Mode states'),
-        ('ya=await jm(e=>{Et.value=e}),', """ya=await jm(e=>{if(!followSystemGameMode)Et.value=e}),
+        ('qi=await Sv(e=>{$t.value=e}),', """qi=await Sv(e=>{if(!followSystemGameMode)$t.value=e}),
          window.addEventListener("macos-system-game-mode",receiveSystemGameMode),
-         await kt("get_macos_game_mode").then(updateSystemGameMode).catch(()=>{}),""",
+         await Et("get_macos_game_mode").then(updateSystemGameMode).catch(()=>{}),""",
          'Ignore manual mode events while following the system'),
-        ('window.removeEventListener("pet-toast-geometry-changed",pu),',
-         'window.removeEventListener("macos-system-game-mode",receiveSystemGameMode),window.removeEventListener("pet-toast-geometry-changed",pu),',
+        ('window.removeEventListener("pet-toast-geometry-changed",Vu),',
+         'window.removeEventListener("macos-system-game-mode",receiveSystemGameMode),window.removeEventListener("pet-toast-geometry-changed",Vu),',
          'Remove the system state listener when the desktop view unmounts'),
-        ('"tray-toggle-game-mode",()=>{Te()||is(!vt().gameMode)}',
-         '"tray-toggle-game-mode",()=>{Te()||om()}', 'Toggle the effective mode from the tray'),
+        ('"tray-toggle-game-mode",()=>{Le()||Ms(!ht().gameMode)}',
+         '"tray-toggle-game-mode",()=>{Le()||Em()}', 'Toggle the effective mode from the tray'),
     ]:
         if main_text.count(before) != 1:
             raise ValueError(f'Original main view patch drift: {reason}')
@@ -320,20 +327,20 @@ def prepare(resources):
     main_file.write_text(main_text)
     patches.append({'reason': 'Recover key state after permission loss or sleep without inventing click counts', 'file': main_file.name, 'before': reset_before})
 
-    panel_file = target / 'assets/index-Gk2CevxF.js'
+    panel_file = target / 'assets/index-BCb7EsMS.js'
     panel_text = panel_file.read_text()
     # Show the actual screen number during fallback. With only one screen, keep the
     # switch button available so the user can explicitly make that screen the preference.
-    switch_file = target / 'assets/switchDisplayMonitor-CKvd7TTl.js'
+    switch_file = target / 'assets/switchDisplayMonitor-BrGq9p38.js'
     for path, before, after in [
         (switch_file, 'if(d.length<=1)return h("DISPLAY","switch_skipped"',
          'if(!d.length||(d.length===1&&!await u("is_pet_display_disconnected")))return h("DISPLAY","switch_skipped"'),
-        (panel_file, 'B=b(1),Y=b(1)', 'B=b(1),canAdoptScreen=b(!1),Y=b(1)'),
-        (panel_file, 'B.value=h.length,Y.value=await Eo(h)',
-         'B.value=h.length,Y.value=await Eo(h),canAdoptScreen.value=h.length===1&&await Cs("is_pet_display_disconnected")'),
-        (panel_file, 'B.value>1?(c(),y("button",{key:0,type:"button",class:"setting-btn btn-screen"',
-         '(B.value>1||(B.value===1&&canAdoptScreen.value))?(c(),y("button",{key:0,type:"button",class:"setting-btn btn-screen"'),
-        (panel_file, 'X.value.length<=1||await Ro()', 'await Ro()'),
+        (panel_file, 'z=_(1),ae=_(1)', 'z=_(1),canAdoptScreen=_(!1),ae=_(1)'),
+        (panel_file, 'z.value=h.length,ae.value=await Vo(h)',
+         'z.value=h.length,ae.value=await Vo(h),canAdoptScreen.value=h.length===1&&await Ts("is_pet_display_disconnected")'),
+        (panel_file, 'z.value>1?(u(),b("button",{key:0,type:"button",class:"setting-btn btn-screen"',
+         '(z.value>1||(z.value===1&&canAdoptScreen.value))?(u(),b("button",{key:0,type:"button",class:"setting-btn btn-screen"'),
+        (panel_file, 're.value.length<=1||await Wo()', 'await Wo()'),
     ]:
         source_text = path.read_text()
         if source_text.count(before) != 1:
@@ -343,70 +350,70 @@ def prepare(resources):
                         'before': before, 'after': after})
     # Reuse the version row and status messages with the macOS Release check.
     panel_text = panel_file.read_text()
-    handler_start = panel_text.index('async function tn(){')
-    handler_end = panel_text.index('et(async()=>', handler_start)
+    handler_start = panel_text.index('async function un(){')
+    handler_end = panel_text.index('tt(async()=>', handler_start)
     handler_before = panel_text[handler_start:handler_end]
-    handler_after = """async function tn(){
-        if(!re||ce.value)return;
-        ce.value=true;
-        ie.value=t("setting_version_checking");
+    handler_after = """async function un(){
+        if(!ce||Ce.value)return;
+        Ce.value=true;
+        ye.value=t("setting_version_checking");
         try{
-            const result=await Cs("check_mac_release");
-            if(result.kind==="available")ie.value=t("setting_version_new_confirm",{version:result.version});
-            else if(result.kind==="none")ie.value=t("setting_version_latest",{version:result.currentVersion});
-            else if(result.kind==="disabled")ie.value=t("setting_version_disabled");
-            else ie.value=t("setting_version_check_failed");
+            const result=await Ts("check_mac_release");
+            if(result.kind==="available")ye.value=t("setting_version_new_confirm",{version:result.version});
+            else if(result.kind==="none")ye.value=t("setting_version_latest",{version:result.currentVersion});
+            else if(result.kind==="disabled")ye.value=t("setting_version_disabled");
+            else ye.value=t("setting_version_check_failed");
         }catch{
-            ie.value=t("setting_version_check_failed");
+            ye.value=t("setting_version_check_failed");
         }finally{
-            ce.value=false;
+            Ce.value=false;
         }
     }"""
-    follow_row = """systemMode.value?.supported?(c(),y("div",ul,[
-        e("div",dl,[
-            e("div",ml,String(D.value).startsWith("zh")?"跟随 macOS 游戏模式":"Follow macOS Game Mode",1),
-            e("div",vl,String(D.value).startsWith("zh")?"自动同步系统游戏模式的开启和关闭状态。":"Keep Tappo in sync when macOS Game Mode turns on or off.",1)
+    follow_row = """systemMode.value?.supported?(u(),b("div",Sl,[
+        e("div",Il,[
+            e("div",Cl,String(B.value).startsWith("zh")?"跟随 macOS 游戏模式":"Follow macOS Game Mode",1),
+            e("div",Al,String(B.value).startsWith("zh")?"自动同步系统游戏模式的开启和关闭状态。":"Keep Tappo in sync when macOS Game Mode turns on or off.",1)
         ]),
-        e("div",pl,[e("label",gl,[
+        e("div",Ll,[e("label",Ml,[
             e("input",{type:"checkbox",checked:systemMode.value.enabled,disabled:systemModeBusy.value,
-                "aria-label":String(D.value).startsWith("zh")?"跟随 macOS 游戏模式":"Follow macOS Game Mode",
-                onMousedown:M(()=>{},["stop"]),onChange:setSystemMode},null,8,["checked","disabled","aria-label"]),
+                "aria-label":String(B.value).startsWith("zh")?"跟随 macOS 游戏模式":"Follow macOS Game Mode",
+                onMousedown:E(()=>{},["stop"]),onChange:setSystemMode},null,8,["checked","disabled","aria-label"]),
             e("span",{class:"setting-slider"})
         ])])
     ])):q("",!0),"""
     for before, after, reason in [
-        ('set:a=>{ae({type:"set-room-id-input",value:a})}',
-         'set:a=>{m.value&&(m.value={...m.value,roomIdInput:a});ae({type:"set-room-id-input",value:a})}',
+        ('set:a=>{oe({type:"set-room-id-input",value:a})}',
+         'set:a=>{m.value&&(m.value={...m.value,roomIdInput:a});oe({type:"set-room-id-input",value:a})}',
          'Echo room input locally before asynchronous WK snapshot acknowledgement'),
-        ('re=An(),ce=b(!1)', 're=window.__MACOS_ONLINE__===true,ce=b(!1)',
+        ('ce=Nn(),Ce=_(!1)', 'ce=window.__MACOS_ONLINE__===true,Ce=_(!1)',
          'Enable the macOS release button only in the online edition'),
         (handler_before, handler_after, 'Check GitHub releases via the native bridge from the settings button'),
-        ('function Zs(){', """const systemMode=b(null),systemModeBusy=b(false);
+        ('function rn(){', """const systemMode=_(null),systemModeBusy=_(false);
         let unlistenEffectiveMode;
         async function setSystemMode(event){
             systemModeBusy.value=true;
-            try{systemMode.value=await Cs("set_follow_macos_game_mode",{enabled:event.target.checked})}
-            catch{event.target.checked=!!systemMode.value?.enabled;$e(String(D.value).startsWith("zh")?"无法更新游戏模式设置":"Could not update Game Mode settings")}
+            try{systemMode.value=await Ts("set_follow_macos_game_mode",{enabled:event.target.checked})}
+            catch{event.target.checked=!!systemMode.value?.enabled;Pe(String(B.value).startsWith("zh")?"无法更新游戏模式设置":"Could not update Game Mode settings")}
             finally{systemModeBusy.value=false}
         }
         function reflectEffectiveMode(value){
-            const effective=value??Zs().gameMode;
-            if(effective!==J.value){lt=true;J.value=effective;ue(()=>{lt=false})}
+            const effective=value??rn().gameMode;
+            if(effective!==j.value){Q=true;j.value=effective;ue(()=>{Q=false})}
         }
-        function Zs(){""", 'Add macOS Game Mode setting state'),
-        ('gameMode:J.value,showTaskbarIcon:', 'showTaskbarIcon:', 'Do not persist stale mode during unrelated setting changes'),
-        ('st("game_mode",J.value),We(),Qn(J.value)', 'st("game_mode",J.value),Rt({gameMode:J.value}),Qn(J.value)', 'Persist manual Game Mode only on toggle'),
-        ('U=!0,oe=!0,await Ct(!1),', """unlistenEffectiveMode=await Io("macos-effective-game-mode",event=>reflectEffectiveMode(event.payload));
-        systemMode.value=await Cs("get_macos_game_mode").catch(()=>null);
+        function rn(){""", 'Add macOS Game Mode setting state'),
+        ('gameMode:j.value,showTaskbarIcon:', 'showTaskbarIcon:', 'Do not persist stale mode during unrelated setting changes'),
+        ('nt("game_mode",j.value),Ve(),uo(j.value)', 'nt("game_mode",j.value),dt({gameMode:j.value}),uo(j.value)', 'Persist manual Game Mode only on toggle'),
+        ('F=!0,K=!0,await Et(!1),', """unlistenEffectiveMode=await xo("macos-effective-game-mode",event=>reflectEffectiveMode(event.payload));
+        systemMode.value=await Ts("get_macos_game_mode").catch(()=>null);
         if(systemMode.value?.effective!=null)reflectEffectiveMode(systemMode.value.effective);
-        U=!0,oe=!0;await Ct(!1),""", 'Subscribe to effective macOS Game Mode on settings mount'),
-        ('gt(()=>{ct(),Ce?.()', 'gt(()=>{unlistenEffectiveMode?.();ct(),Ce?.()', 'Release the settings listener on unmount'),
-        ('e("div",ul,[e("div",dl,[e("div",ml,_(i(t)("setting_auto_game_mode_fullscreen"))',
-         follow_row+'e("div",ul,[e("div",dl,[e("div",ml,_(i(t)("setting_auto_game_mode_fullscreen"))', 'Show macOS Game Mode following in settings'),
-        ('n[10]||(n[10]=$=>J.value=$),type:"checkbox",onMousedown:n[11]||(n[11]=M(()=>{},["stop"]))},null,544)',
-         'n[10]||(n[10]=$=>J.value=$),disabled:!!systemMode.value?.enabled,type:"checkbox",onMousedown:n[11]||(n[11]=M(()=>{},["stop"]))},null,552,["disabled"])', 'Disable manual Game Mode during system following'),
-        ('checked:F.value,type:"checkbox",', 'checked:F.value,disabled:!!systemMode.value?.enabled,type:"checkbox",', 'Disable fullscreen Game Mode during system following'),
-        ('fl=["checked","aria-label"]', 'fl=["checked","aria-label","disabled"]', 'Update the fullscreen switch disabled state reactively'),
+        F=!0,K=!0;await Et(!1),""", 'Subscribe to effective macOS Game Mode on settings mount'),
+        ('ft(()=>{ct(),Je?.()', 'ft(()=>{unlistenEffectiveMode?.();ct(),Je?.()', 'Release the settings listener on unmount'),
+        ('e("div",Sl,[e("div",Il,[e("div",Cl,f(i(t)("setting_auto_game_mode_fullscreen"))',
+         follow_row+'e("div",Sl,[e("div",Il,[e("div",Cl,f(i(t)("setting_auto_game_mode_fullscreen"))', 'Show macOS Game Mode following in settings'),
+        ('n[10]||(n[10]=I=>j.value=I),type:"checkbox",onMousedown:n[11]||(n[11]=E(()=>{},["stop"]))},null,544)',
+         'n[10]||(n[10]=I=>j.value=I),disabled:!!systemMode.value?.enabled,type:"checkbox",onMousedown:n[11]||(n[11]=E(()=>{},["stop"]))},null,552,["disabled"])', 'Disable manual Game Mode during system following'),
+        ('checked:o.value,type:"checkbox",', 'checked:o.value,disabled:!!systemMode.value?.enabled,type:"checkbox",', 'Disable fullscreen Game Mode during system following'),
+        ('El=["checked","aria-label"]', 'El=["checked","aria-label","disabled"]', 'Update the fullscreen switch disabled state reactively'),
     ]:
         if panel_text.count(before) != 1:
             raise ValueError(f'Original panel patch drift: {reason}')
@@ -414,7 +421,7 @@ def prepare(resources):
         patches.append({'file': panel_file.name, 'reason': reason, 'before': before, 'after': after})
     panel_file.write_text(panel_text)
     # Keep the official selection dialog available without loading an account SDK.
-    login_file = target / 'assets/login-D7Mrat3T.js'
+    login_file = target / 'assets/login-BrmTnfVB.js'
     login_text = login_file.read_text()
     login_patches = [
         ('Oe({link:[{rel:"stylesheet",href:Pe}]',
@@ -433,9 +440,15 @@ def prepare(resources):
         patches.append({'file': login_file.name, 'reason': reason, 'before': before, 'after': after})
     login_file.write_text(login_text)
     # Dictionaries and public gallery are official public snapshots, never simulated user inventory.
-    snapshot = ROOT / 'assets/_索引/remote/metadata'
+    snapshot = ROOT / 'vendor/wuwa-tappo-assets/data/来源快照/cn-1.0.6'
     public = target / 'public'
     public.mkdir()
+    filter_config = source.parent / 'config/filter-order.json'
+    filter_manifest = json.loads((filter_config.parent / 'manifest.json').read_text())
+    if hashlib.sha256(filter_config.read_bytes()).hexdigest() != filter_manifest['sha256']:
+        raise ValueError('Official filter order snapshot hash mismatch')
+    (public / 'app/filter').mkdir(parents=True)
+    shutil.copy2(filter_config, public / 'app/filter/filter-order.json')
     for path in snapshot.glob('dict-*.json'):
         shutil.copy2(path, public / path.name)
     shutil.copy2(snapshot / 'atlas.json', public / 'atlas.json')

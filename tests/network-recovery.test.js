@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const assets = new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/', import.meta.url);
-const core = readFileSync(new URL('index-BelNnexT.js', assets), 'utf8');
-const login = readFileSync(new URL('login-D7Mrat3T.js', assets), 'utf8');
+const core = readFileSync(new URL('index-xsA2MGQ8.js', assets), 'utf8');
+const login = readFileSync(new URL('login-BrmTnfVB.js', assets), 'utf8');
 
 function section(source, start, end) {
   const first = source.indexOf(start), last = source.indexOf(end, first);

@@ -17,6 +17,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-15]
     runs-on: ${{ matrix.os }}
+    env:
+      WUWA_SIGN_IDENTITY: "-"
     timeout-minutes: 15
     defaults:
       run:
@@ -37,8 +39,12 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+      - name: Verify maintained source formatting
+        run: python3 scripts/check-style.py
       - name: Verify repository and recovery evidence
         run: python3 scripts/check-repository.py
+      - name: Verify dependency validation failures
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Verify animation behavior and asset selection
         run: node --test tests/animation.test.js
       - name: Install asset tool dependencies
@@ -47,8 +53,6 @@ jobs:
         run: python scripts/verify-tool-images.py
       - name: Build macOS application
         if: runner.os == 'macOS'
-        env:
-          WUWA_SIGN_IDENTITY: "-"
         run: python3 scripts/build-macos.py
       - name: Verify shipped frontend and package
         if: runner.os == 'macOS'
@@ -56,9 +60,25 @@ jobs:
           npm test
           python3 scripts/verify-original-port.py
           python3 scripts/verify-package.py
-      - name: Verify native storage and Game Mode monitoring
+      - name: Verify native storage, resources and Game Mode monitoring
         if: runner.os == 'macOS'
         run: |
           python3 scripts/verify-click-store.py
           python3 scripts/verify-session-store.py
           python3 scripts/verify-game-mode.py
+          python3 scripts/verify-resource-directory.py
+      - name: Build and verify offline full atlas edition
+        if: runner.os == 'macOS'
+        run: |
+          python3 scripts/build-macos.py --offline-full-atlas
+          python3 scripts/verify-offline.py
+      - name: Upload standard and offline packages
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Wuwa-Tappo-macos-${{ github.sha }}
+          path: |
+            app/dist/Wuwa-Tappo-mac-arm64.zip
+            app/dist/Wuwa-Tappo-mac-offline-full-atlas-arm64.zip
+            app/dist/Wuwa-Tappo-mac-offline-full-atlas-arm64.zip.sha256
+          if-no-files-found: error

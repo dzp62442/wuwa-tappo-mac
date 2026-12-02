@@ -8,22 +8,47 @@
   };
   window.__ORIGINAL_DIAGNOSTICS__ = { calls: [], errors: [], blockedNetwork: [] };
   const diagnostics = window.__ORIGINAL_DIAGNOSTICS__;
+  const forgetListener = id => {
+    const listener = listeners.get(id);
+    if (listener) callbacks.delete(listener.handler);
+    listeners.delete(id);
+  };
+  Object.defineProperty(diagnostics, 'lifecycle', {
+    get: () => ({ callbacks: callbacks.size, listeners: listeners.size,
+      eventNames: [...new Set([...listeners.values()].map(listener => listener.event))].sort() }),
+  });
+  const recordError = value => {
+    diagnostics.errors.push(String(value).slice(0, 1500));
+    if (diagnostics.errors.length > 200) diagnostics.errors.splice(0, diagnostics.errors.length - 200);
+  };
   diagnostics.clickReportSuccesses = 0;
   window.addEventListener('cat-click-report-success', () => { diagnostics.clickReportSuccesses++; });
   let pendingRoomInput;
   let latestRoomInput, panelStream;
   let clientRoomSequence = 0, mainRoomSequence = 0;
   window.addEventListener('error', event => {
+    const image = event.target;
+    // WebKit paints a full sprite-sized border and a blue question mark for a
+    // failed image, including images with alt="". Keep the other layers visible.
+    if (image?.matches?.('.cat-stack > img.cat, .cat-friend--stack > img.cat')) {
+      image.style.visibility = 'hidden';
+    }
     const text = event.message || `Resource: ${event.target?.src || event.target?.href}`;
-    diagnostics.errors.push(text); report('error', text);
+    recordError(text); report('error', text);
+  }, true);
+  window.addEventListener('load', event => {
+    const image = event.target;
+    if (image?.matches?.('.cat-stack > img.cat, .cat-friend--stack > img.cat')) {
+      image.style.removeProperty('visibility');
+    }
   }, true);
   window.addEventListener('unhandledrejection', event => {
-    diagnostics.errors.push(String(event.reason)); report('rejection', event.reason);
+    recordError(event.reason); report('rejection', event.reason);
   });
   const originalConsole = console.warn;
   console.warn = (...args) => { report('warn', args.map(String).join(' ')); originalConsole(...args); };
   const originalError = console.error;
-  console.error = (...args) => { const text = args.map(value => value?.stack ? `${String(value)}\n${value.stack}` : String(value)).join(' '); diagnostics.errors.push(text); report('error', text); originalError(...args); };
+  console.error = (...args) => { const text = args.map(value => value?.stack ? `${String(value)}\n${value.stack}` : String(value)).join(' '); recordError(text); report('error', text); originalError(...args); };
   window.__ORIGINAL_RECEIVE__ = (event, payload) => {
     if (label === 'main' && event === 'cat-panel-action' && payload?.type === 'set-room-id-input') {
       mainRoomSequence = Number(payload.__macRoomSequence) || 0;
@@ -56,7 +81,7 @@
       if (listener.event === event) callbacks.get(listener.handler)?.({ event, id, payload });
     }
   };
-  window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: (_, id) => listeners.delete(id) };
+  window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: (_, id) => forgetListener(id) };
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label }, currentWebview: { label } },
     transformCallback(callback, once = false) {
@@ -75,7 +100,7 @@
         listeners.set(id, { event: args.event, handler: args.handler });
         return id;
       }
-      if (command === 'plugin:event|unlisten') { listeners.delete(args.eventId); return; }
+      if (command === 'plugin:event|unlisten') { forgetListener(args.eventId); return; }
       if (label === 'panel' && ['plugin:event|emit', 'plugin:event|emit_to'].includes(command) &&
           args.event === 'cat-panel-action' && args.payload?.type === 'set-room-id-input') {
         pendingRoomInput = String(args.payload.value ?? '');

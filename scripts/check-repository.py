@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check source integrity and documentation without requiring a macOS build."""
 import ast
+from dependencies import validate_dependencies
 import hashlib
 from html.parser import HTMLParser
 import json
@@ -32,6 +33,7 @@ class References(HTMLParser):
 
 
 def main():
+    dependencies = validate_dependencies()
     if (ROOT / '.git').exists():
         tracked = subprocess.check_output(
             ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=ROOT
@@ -48,7 +50,7 @@ def main():
         if not path.exists():
             raise ValueError(f'Broken symlink: {path.relative_to(ROOT)} -> {path.readlink()}')
 
-    archive = ROOT / 'recovered/wuwa-tappo-cn-1.0.5'
+    archive = (ROOT / dependencies['upstream']['recoveryManifest']).parent
     manifest = json.loads((archive / 'manifest.json').read_text())
     package = json.loads((ROOT / 'package.json').read_text())
     if package['version'] != manifest['sourceVersion']:

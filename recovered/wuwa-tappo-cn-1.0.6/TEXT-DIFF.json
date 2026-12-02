@@ -1,0 +1,235 @@
+{
+  "baseVersion": "1.0.5",
+  "version": "1.0.6",
+  "textFiles": [
+    {
+      "previous": "assets/_plugin-vue_export-helper-DlAUqK2U.js",
+      "current": "assets/_plugin-vue_export-helper-DlAUqK2U.js",
+      "classification": "identical",
+      "sha256": "cb85b0f263dbe24e857338301c0627076592e9f1f1a5662929f86d2c126444aa"
+    },
+    {
+      "previous": "assets/aboutData-DWou7S1_.js",
+      "current": "assets/aboutData-DWou7S1_.js",
+      "classification": "identical",
+      "sha256": "c98b5a7849104e3bcc66d88759b2059108f180e41a9b0667031658e874ef1814"
+    },
+    {
+      "previous": "assets/index-90R8wckj.js",
+      "current": "assets/index-CMxFw5ng.js",
+      "classification": "content-changed",
+      "sha256": "d632030ac739475f328c0bd1717277b417f3b602f491aa8e43952af2903398cb"
+    },
+    {
+      "previous": "assets/index-BGIVWra7.js",
+      "current": "assets/index-BIjyJvO4.js",
+      "classification": "content-changed",
+      "sha256": "292ebeaf2f64492b6b5ff442fa12063210b3d3cd31055914236fba41586ac212"
+    },
+    {
+      "previous": "assets/index-Bby1nrat.css",
+      "current": "assets/index-Bby1nrat.css",
+      "classification": "identical",
+      "sha256": "c9fb7a1503c2c66ae5f55084da7afd445c623f6c74dc2b783cfcd8e6ff9aaf4f"
+    },
+    {
+      "previous": "assets/index-BelNnexT.js",
+      "current": "assets/index-xsA2MGQ8.js",
+      "classification": "content-changed",
+      "sha256": "7c284199761416e9c89e8a59655ec116183f8d287351dc031b88ceeb756a6b31"
+    },
+    {
+      "previous": "assets/index-CB8_7sxZ.css",
+      "current": "assets/index-CB8_7sxZ.css",
+      "classification": "identical",
+      "sha256": "f243b0aa6c1288bd3c32a0105968d797fe370753b8892dd1f0ce5fdf4ca43e2e"
+    },
+    {
+      "previous": "assets/index-CHAfb_gU.js",
+      "current": "assets/index-CzWmEKSr.js",
+      "classification": "imports-only",
+      "sha256": "3c804297d178c147fcf9075f3a17a1e1128b57d32609365d55822ba49c76ba3b"
+    },
+    {
+      "previous": "assets/index-CUnQx1JI.js",
+      "current": "assets/index-Ce9dLSSq.js",
+      "classification": "content-changed",
+      "sha256": "08a5a1ac8a2bc7f5e09645f610795ae650a2722467434984e7d84dedc4af5787"
+    },
+    {
+      "previous": "assets/index-CaMAtNXT.css",
+      "current": "assets/index-CaMAtNXT.css",
+      "classification": "identical",
+      "sha256": "867ee6fcf504da28c5d2ba103b38d406504df6a8875775f24a062f435c82963f"
+    },
+    {
+      "previous": "assets/index-CnCaebIc.css",
+      "current": "assets/index-CnCaebIc.css",
+      "classification": "identical",
+      "sha256": "e19c5cbd4fe09b214111741de052fc603cb76b932f7993171392ed9a49380b01"
+    },
+    {
+      "previous": "assets/index-CwIRrR5m.js",
+      "current": "assets/index-CmSpurjP.js",
+      "classification": "content-changed",
+      "sha256": "454e09155ac08f2bb167826356da177287c13ff518e7f330b44ae28f3db241aa"
+    },
+    {
+      "previous": "assets/index-DIAkjC0E.css",
+      "current": "assets/index-DIAkjC0E.css",
+      "classification": "identical",
+      "sha256": "50aa8413631824458ea53ae6b0b0c5e86c9b24e317bde716162d0d6113418f7e"
+    },
+    {
+      "previous": "assets/index-DMZxgGaC.css",
+      "current": "assets/index-DgN7tvXV.css",
+      "classification": "content-changed",
+      "sha256": "620300aa3fc735db09282de13906c13af08a97b6599411e7e74aeb232347c04a",
+      "addedRules": [
+        ".atlas-item--active:before{filter:drop-shadow(0 -4px 0 #FFE179) drop-shadow(4px 0 0 #FFE179) drop-shadow(0 6px 0 #FFE179) drop-shadow(-4px 0 0 #FFE179) drop-shadow(0 0 6px #FFD166)}",
+        ".locale-de .setting-item.setting-item-version .setting-btn,.locale-de .preset-preview .preset-save-button{font-size:14px}",
+        ".locale-fr .setting-item.setting-item-version .setting-btn,.locale-fr .preset-preview .preset-save-button{font-size:14px}",
+        ".locale-pt .setting-item.setting-item-version .setting-btn,.locale-pt .preset-preview .preset-save-button{font-size:14px}",
+        ".my-preset .my-preset-list{position:relative;flex:1;display:flex;flex-wrap:wrap;gap:10px;overflow-y:auto;padding:12px 24px 14px 12px;align-content:flex-start}",
+        ".my-preset .preset-item--active{filter:drop-shadow(0 -4px 0 #FFE179) drop-shadow(4px 0 0 #FFE179) drop-shadow(0 6px 0 #FFE179) drop-shadow(-4px 0 0 #FFE179) drop-shadow(0 0 6px #FFD166)}",
+        ".my-preset:before{position:absolute;content:\"\";width:2px;height:278px;background-color:#efd4b7;pointer-events:none;bottom:0;left:0}",
+        ".my-preset{flex:1;position:relative;display:flex;flex-direction:column;gap:4px;padding-left:12px;padding-top:10px}",
+        ".preset-content{position:relative;height:284px;display:flex;margin-bottom:24px;justify-content:flex-start}",
+        ".preset-preview .preset-preview-main{position:relative;background:url(./preview-main-DY5jSebv.png) no-repeat center;background-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;width:var(--preset-preview-width);height:207px}",
+        ".preset-preview .preset-save-button{z-index:3;flex-shrink:0;width:max-content;max-width:var(--preset-preview-width);height:auto;min-height:40px;padding-block:4px;line-height:1.2;overflow-wrap:anywhere}",
+        ".preset-preview{--preset-preview-width: 228px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;box-sizing:border-box;padding:0 28px 0 0;margin-left:64px}",
+        ".role-panel{padding-top:50px;padding-bottom:22px}",
+        ".room-entry-actions .common-btn:disabled,.preset-save-button:disabled,.atlas-select .common-btn:disabled{filter:drop-shadow(0px 2px 0px #E7B77C) grayscale(100%);cursor:not-allowed}",
+        ".setting-item{position:relative;background:#fbedd5;border-radius:5px;box-sizing:border-box;padding:8px 26px;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}",
+        ".settings-module .setting-group>.setting-group-heading{background:transparent}",
+        ".settings-module .setting-group>.setting-item:not(.setting-group-heading){margin-left:26px}"
+      ],
+      "removedRules": [
+        ".atlas-item--active:before{filter:drop-shadow(0 -4px 0 #FFE179) drop-shadow(4px 0 0 #FFE179) drop-shadow(0 6px 0 #FFE179) drop-shadow(-4px 0 0 #FFE179) drop-shadow(0px 0px 6px #FFD166)}",
+        ".locale-de .setting-item.setting-item-version .setting-btn{font-size:14px}",
+        ".locale-fr .setting-item.setting-item-version .setting-btn{font-size:14px}",
+        ".locale-pt .my-preset{margin-top:26px}",
+        ".locale-pt .setting-item.setting-item-version .setting-btn{font-size:14px}",
+        ".my-preset .my-preset-list{position:relative;flex:1;display:flex;flex-wrap:wrap;gap:10px;overflow-y:auto;padding-right:24px}",
+        ".my-preset .preset-item--active{background-image:url(./preset-item-active-Cjz6cD7A.png)}",
+        ".my-preset{flex:1;position:relative;display:flex;flex-direction:column;gap:4px;padding-left:24px;border-left:2px solid #EFD4B7}",
+        ".preset-content{position:relative;height:248px;display:flex;margin-bottom:24px;justify-content:flex-start}",
+        ".preset-preview .preset-preview-main{position:relative;background:url(./preview-main-DY5jSebv.png) no-repeat center;background-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;width:228px;height:207px}",
+        ".preset-preview{position:relative;display:flex;justify-content:flex-end;align-items:flex-end;box-sizing:border-box;padding:0 28px 12px 0;margin-left:64px}",
+        ".role-panel{padding-top:60px}",
+        ".room-entry-actions .common-btn:disabled,.atlas-select .common-btn:disabled{filter:drop-shadow(0px 2px 0px #E7B77C) grayscale(100%);cursor:not-allowed}",
+        ".setting-item{position:relative;background:#fbedd5;border-radius:5px;box-sizing:border-box;padding:8px 26px;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}",
+        ".settings-module .setting-game-mode-group>.setting-game-mode-heading{background:transparent}",
+        ".settings-module .setting-game-mode-group>.setting-item:not(.setting-game-mode-heading){margin-left:26px}"
+      ]
+    },
+    {
+      "previous": "assets/index-DSQU8LCL.css",
+      "current": "assets/index-DSQU8LCL.css",
+      "classification": "identical",
+      "sha256": "e35d3d31ed72f78cfcfceb581825e096dddfd7263736df46ff73d4bd2c2a0d24"
+    },
+    {
+      "previous": "assets/index-DerGl5Jb.js",
+      "current": "assets/index-D3U9U4xf.js",
+      "classification": "content-changed",
+      "sha256": "1660b1fe91e6cf7a54dc72e4f45d0a2c253dddd0cd025dbe5ddbf43921b187a3"
+    },
+    {
+      "previous": "assets/index-DrmZHvzu.js",
+      "current": "assets/index-sjiZbdyu.js",
+      "classification": "content-changed",
+      "sha256": "b207aeb1c0514c6924c1841714303d126748bddb9882ef9142ba1ede27eafcdd"
+    },
+    {
+      "previous": "assets/index-Gk2CevxF.js",
+      "current": "assets/index-BCb7EsMS.js",
+      "classification": "content-changed",
+      "sha256": "82b54484fdfd8c26e3b2214ec5c2b2fbcbdd6f50902260ae88d082dc42101ec9"
+    },
+    {
+      "previous": "assets/index-W69_mCjy.css",
+      "current": "assets/index-W69_mCjy.css",
+      "classification": "identical",
+      "sha256": "d5a25a72bef5552f88a92e90c6692c98d842f00ff4e158557051e6a54364bfed"
+    },
+    {
+      "previous": "assets/index-pUen47yn.js",
+      "current": "assets/index-CTtgnFmf.js",
+      "classification": "imports-only",
+      "sha256": "8b7f860e0afc19d1bcd5d2774ebcd0a6d7e8b36b6ae71799f7749ad5e235aaf9"
+    },
+    {
+      "previous": "assets/installerTranslations-CDWQhRLW.js",
+      "current": "assets/installerTranslations-C-uzTprL.js",
+      "classification": "imports-only",
+      "sha256": "ebe0a34395a22b73727020d95edae5374784459381e3ae6331ca43502af485c8"
+    },
+    {
+      "previous": "assets/login-ByLOs4dz.css",
+      "current": "assets/login-ByLOs4dz.css",
+      "classification": "identical",
+      "sha256": "fa5edd653d9ad1d1f4bf598e107eee8ca5f2cef4bdc99c8665b0dadec1838bb8"
+    },
+    {
+      "previous": "assets/login-D7Mrat3T.js",
+      "current": "assets/login-BrmTnfVB.js",
+      "classification": "content-changed",
+      "sha256": "1ae7d26ae698867c96474f6b3c16dcb17e49bc8536aef40e2be29904c68e491f"
+    },
+    {
+      "previous": "assets/modalBridge-_nTJo_HG.js",
+      "current": "assets/modalBridge-D43K2W_-.js",
+      "classification": "content-changed",
+      "sha256": "ac9c7daeb2d10e783d9559b37e99ad4bf7b595094a6ee9e2459523ffab2c2d05"
+    },
+    {
+      "previous": "assets/modalWindows-MEjFRTJq.js",
+      "current": "assets/modalWindows-CR68QZ17.js",
+      "classification": "content-changed",
+      "sha256": "08640d3da97b0b0a267facecb00283ff380dfa2fd89b7fc04a9e0f9d0f801075"
+    },
+    {
+      "previous": "assets/ossNoticeData-BO8f3UDL.js",
+      "current": "assets/ossNoticeData-BO8f3UDL.js",
+      "classification": "identical",
+      "sha256": "248fbce4e81e1a088c7b63d7f152f49789d103176a117154eb7a652529ca2d80"
+    },
+    {
+      "previous": "assets/quitApp-UMRgPMAI.js",
+      "current": "assets/quitApp-CulLCdGV.js",
+      "classification": "content-changed",
+      "sha256": "13195b09babf153c90ff3927525bf90557fe144dca97eb228c75ee5e9659f3af"
+    },
+    {
+      "previous": "assets/switchDisplayMonitor-CKvd7TTl.js",
+      "current": "assets/switchDisplayMonitor-BrGq9p38.js",
+      "classification": "content-changed",
+      "sha256": "e0dc0f33ea0781fedea8b18986b4c702d0f0fb4004acc1c832a60ab29d522d3b"
+    },
+    {
+      "previous": "assets/useLogin-Czal3z48.js",
+      "current": "assets/useLogin-C3_W3LAq.js",
+      "classification": "content-changed",
+      "sha256": "b23837c6d2dede7e56f67fe529323fa8f21fa1742094d162652e5bbf88b79d23"
+    },
+    {
+      "previous": "index.html",
+      "current": "index.html",
+      "classification": "imports-only",
+      "sha256": "336891518bdc8d1dfc810a76cf554600fca39ac5ce73dce3921653e52d343cb0"
+    },
+    {
+      "previous": "kurodata-browser/kurodata.esm.min.d.ts",
+      "current": "kurodata-browser/kurodata.esm.min.d.ts",
+      "classification": "identical",
+      "sha256": "82b84ea4640f384856bcdacf22a44b24997ea78fec4ff7151c79f0538a1550a6"
+    },
+    {
+      "previous": "kurodata-browser/kurodata.esm.min.js",
+      "current": "kurodata-browser/kurodata.esm.min.js",
+      "classification": "identical",
+      "sha256": "ade0671fc60ea0e36fbf6af0c4ea7773db0da14c3866065d99e362e1ac140989"
+    }
+  ]
+}

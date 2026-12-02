@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-BelNnexT.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-xsA2MGQ8.js', import.meta.url), 'utf8');
 const sessionSource = readFileSync(new URL('../original-adapter/session.js', import.meta.url), 'utf8');
 function section(start, end) {
   const a = source.indexOf(start), b = source.indexOf(end, a);
@@ -31,7 +31,7 @@ test('shipped auth errors clear both session values and propagate to another win
     const local = makeSession();
     let logouts = 0;
     const context = vm.createContext({
-      setCookie: (...args) => local.set(...args),
+      setCookie: (...args) => local.set(...args), getCookie: key => local.get(key),
       isApiSuccess: value => value === 0 || value === 200,
       // Resolve the module boundary without loading SDK or contacting services.
       __vitePreload: () => Promise.resolve({ logoutAccount() { logouts++; } }),
@@ -74,10 +74,9 @@ test('shipped renewal coalesces requests and only extends expiry after confirmed
       getCookie: () => token,
       TOKEN_COOKIE_DAYS: 7,
       setCookie(key, expiry, days) {
-        assert.equal(key, 'lastLoginTime');
-        assert.equal(expiry, '1900000000000');
-        assert.equal(days, 7);
-        extensions++;
+        assert.equal(days.getTime(), 1_900_000_000_000);
+        if (key === 'infoToken') assert.equal(expiry, 'fixture-original');
+        else { assert.equal(key, 'lastLoginTime'); assert.equal(expiry, '1900000000000'); extensions++; }
       },
       parseApiErrorCode: error => error.code,
       console: { warn() {} },
@@ -95,4 +94,20 @@ test('shipped renewal coalesces requests and only extends expiry after confirmed
       else assert.equal(result.reason.code, 10002);
     }
   }
+});
+
+test('1.0.6 renewal writes its absolute server expiry through the actual Mac session adapter', async () => {
+  const expiry = Date.now() + 3600000, writes = [];
+  const window = { __MACOS_INITIAL_SESSION__: { infoToken: { value: 'fixture-token', expires: expiry - 1000 } },
+    webkit: { messageHandlers: { originalSession: { postMessage: async payload => writes.push(payload) } } } };
+  vm.runInNewContext(sessionSource, { window });
+  const session = window.__MACOS_SESSION__;
+  const context = vm.createContext({ shouldRenewToken: () => true, refreshToken: async () => ({ expire_at_ms: expiry }),
+    unwrapApiData: value => value, getCookie: name => session.get(name), setCookie: (...args) => session.set(...args),
+    parseApiErrorCode: () => 0, console });
+  vm.runInContext(section('let renewInFlight=null,', 'const tokenRenewal='), context);
+  assert.equal(await context.renewTokenIfNeeded(), true);
+  await session.flush();
+  assert.deepEqual(writes.map(row => [row.name, row.expiresAt]), [['infoToken', expiry], ['lastLoginTime', expiry]]);
+  assert(writes.every(row => row.days > 0 && row.days < 1));
 });
