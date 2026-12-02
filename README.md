@@ -56,9 +56,9 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 
 ```sh
 git clone https://github.com/lliooly/wuwa-tappo-assets.git
-git -C wuwa-tappo-assets checkout 5b5d914e017e85505a3e7518f01a3ba8f167daca
 git clone https://github.com/lliooly/wuwa-tappo-mac.git
 cd wuwa-tappo-mac
+git -C ../wuwa-tappo-assets checkout "$(python3 scripts/dependencies.py --field assets.commit)"
 python3 scripts/build-macos.py
 # 可选：构建全解锁离线版
 python3 scripts/build-macos.py --offline-full-atlas
@@ -66,6 +66,8 @@ open 'dist/Wuwa Tappo.app'
 ```
 
 构建会生成 `dist/Wuwa Tappo.app` 和 `dist/Wuwa-Tappo-mac-arm64.zip`。测试需要 Node.js 22+，可直接运行 `npm test`。构建、签名和测试入口见 [开发指南](docs/开发指南.md)，参与项目见 [贡献指南](CONTRIBUTING.md)。
+
+当前运行链路、共享逻辑和历史实现边界见 [架构说明](docs/架构.md)。开发启动统一使用 `scripts/build-and-run.sh`，旧路径继续兼容。
 
 ## 致谢与许可
 

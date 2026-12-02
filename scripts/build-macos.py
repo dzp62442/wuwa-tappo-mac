@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build a self-contained native macOS .app using Apple's installed toolchain."""
 import hashlib
+from dependencies import validate_dependencies
 import base64
 import json
 import os
@@ -29,6 +30,7 @@ def run(*args):
 def main():
     if any(arg != '--offline-full-atlas' for arg in sys.argv[1:]):
         raise SystemExit('usage: build-macos.py [--offline-full-atlas]')
+    validate_dependencies()
     package = json.loads((ROOT / 'package.json').read_text())
     # Only clean generated bundle content, never source or the asset library.
     if APP.exists():

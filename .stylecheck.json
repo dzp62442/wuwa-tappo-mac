@@ -1,0 +1,23 @@
+{
+  "include": [
+    "*.json",
+    "*.md",
+    "scripts/**",
+    "script/**",
+    "native/**",
+    "original-adapter/**",
+    "src/**",
+    "panel/**",
+    "preview/**",
+    "tests/**",
+    ".github/**",
+    "docs/**",
+    "schemas/**"
+  ],
+  "exclude": [
+    "docs/superpowers/**",
+    "docs/releases/**",
+    "docs/images/**",
+    "**/package-lock.json"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "upstream": {
+    "version": "1.0.6",
+    "installerUrl": "https://mc-wuwatappo.kurogames-global.com/app/5d0e6cf8-5e1f-4d91-b03c-6ebc3c14506d/WuwaTappo-cn_1.0.6_x64-setup.exe",
+    "installerSha256": "c6d9897a1ff42b214f6a15b2acd1e918dae4cfbc90cd38b7e6af240ba6da6323",
+    "sampleSource": "用户提供的本地安装包；Downloads 路径不存在，使用工作区根目录中的同名文件。",
+    "officialDownloadVerified": false,
+    "mainExeSha256": "6bd0f9411dcbe44a54911a708cb2f792a5afa22c1a6f0f86d9ee10555074bd96",
+    "recoveryManifest": "recovered/wuwa-tappo-cn-1.0.6/manifest.json"
+  },
+  "assets": {
+    "repository": "lliooly/wuwa-tappo-assets",
+    "commit": "5b82a15ca981130267ff56a8cd757d2202ad8976",
+    "audit": "data/来源快照/cn-1.0.6/package-audit.json",
+    "changelog": "changelog/cn-1.0.6.md",
+    "changelogIndex": "changelog/README.md"
+  }
+}

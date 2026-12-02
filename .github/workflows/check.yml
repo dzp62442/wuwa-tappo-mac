@@ -27,11 +27,16 @@ jobs:
         with:
           path: app
           persist-credentials: false
+      - name: Read verified dependency lock
+        id: dependencies
+        run: |
+          echo "repository=$(python3 scripts/dependencies.py --field assets.repository)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(python3 scripts/dependencies.py --field assets.commit)" >> "$GITHUB_OUTPUT"
       - name: Checkout verified public asset snapshot
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: lliooly/wuwa-tappo-assets
-          ref: 5b5d914e017e85505a3e7518f01a3ba8f167daca
+          repository: ${{ steps.dependencies.outputs.repository }}
+          ref: ${{ steps.dependencies.outputs.commit }}
           path: wuwa-tappo-assets
           persist-credentials: false
       - name: Set up Node.js
@@ -43,8 +48,12 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+      - name: Verify maintained source formatting
+        run: python3 scripts/check-style.py
       - name: Verify repository and recovery evidence
         run: python3 scripts/check-repository.py
+      - name: Verify dependency validation failures
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Verify animation behavior and asset selection
         run: node --test tests/animation.test.js
       - name: Install asset tool dependencies

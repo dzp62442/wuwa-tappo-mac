@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build, verify and publish both macOS editions from the current committed source."""
 import argparse
+from dependencies import validate_dependencies
 import hashlib
 import json
 import os
@@ -33,13 +34,13 @@ def main():
     parser.add_argument('--push', action='store_true')
     parser.add_argument('--publish', action='store_true')
     args = parser.parse_args()
+    dependencies = validate_dependencies()
     package = json.loads((ROOT / 'package.json').read_text())
     version, build = package['version'], package['macosBuild']
     tag = 'v' + version
-    recovery = json.loads((ROOT / f'recovered/wuwa-tappo-cn-{version}/manifest.json').read_text())
+    recovery = json.loads((ROOT / dependencies['upstream']['recoveryManifest']).read_text())
     assert recovery['sourceVersion'] == version
-    assert (ASSETS / f'changelog/cn-{version}.md').is_file()
-    assert f'cn-{version}.md' in (ASSETS / 'changelog/README.md').read_text()
+    assert (ASSETS / dependencies['assets']['changelog']).is_file()
     assert f'## {version} · build {build}' in (ROOT / 'CHANGELOG.md').read_text()
     template = ROOT / f'docs/releases/{version}.md'
     assert template.is_file(), 'Missing reviewed release notes'
@@ -50,7 +51,10 @@ def main():
     if args.push or args.publish:
         # Existing unrelated drafts may remain, but published runtime/build sources
         # must be committed. This command never stages files or creates commits.
-        changed = run('git', 'diff', 'HEAD', '--name-only', '--', 'native', 'original-adapter', 'scripts', 'package.json', '.github', 'README.md', 'CHANGELOG.md', str(template.relative_to(ROOT)), capture=True)
+        paths = ['native', 'original-adapter', 'scripts', 'dependencies.lock.json', 'package.json', '.github', 'README.md', 'CHANGELOG.md', str(template.relative_to(ROOT))]
+        changed = run('git', 'diff', 'HEAD', '--name-only', '--', *paths, capture=True)
+        untracked = run('git', 'ls-files', '--others', '--exclude-standard', '--', *paths, capture=True)
+        changed = '\n'.join(filter(None, [changed, untracked]))
         if changed:
             raise SystemExit('Commit release-related changes before publishing:\n' + changed)
     run('python3', 'scripts/verify-assets.py', cwd=ASSETS)
@@ -81,7 +85,9 @@ def main():
     (output / 'RELEASE-MANIFEST.json').write_text(json.dumps({
         'version': version, 'macosBuild': build, 'sourceCommit': head,
         'assetsCommit': run('git', 'rev-parse', 'HEAD', cwd=ASSETS, capture=True),
-        'windowsSourceSha256': recovery['sourceSha256'], 'packages': records,
+        'windowsSourceSha256': recovery['sourceSha256'],
+        'windowsInstallerSha256': dependencies['upstream']['installerSha256'],
+        'dependencies': dependencies, 'packages': records,
     }, indent=2) + '\n')
     notes = template.read_text().rstrip() + f'\n\n源码提交：[ `{head[:7]}` ](https://github.com/lliooly/wuwa-tappo-mac/commit/{head}) · macOS 构建：{version} (build {build})\n'
     notes_path = output / 'RELEASE-NOTES.md'

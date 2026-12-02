@@ -36,11 +36,16 @@ jobs:
           ref: ${{ inputs.tag }}
           path: app
           persist-credentials: false
+      - name: Read verified dependency lock
+        id: dependencies
+        run: |
+          echo "repository=$(python3 scripts/dependencies.py --field assets.repository)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(python3 scripts/dependencies.py --field assets.commit)" >> "$GITHUB_OUTPUT"
       - name: Checkout verified asset snapshot
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: lliooly/wuwa-tappo-assets
-          ref: 5b5d914e017e85505a3e7518f01a3ba8f167daca
+          repository: ${{ steps.dependencies.outputs.repository }}
+          ref: ${{ steps.dependencies.outputs.commit }}
           path: wuwa-tappo-assets
           persist-credentials: false
       - name: Set up Node.js

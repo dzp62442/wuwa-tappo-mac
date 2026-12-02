@@ -1,0 +1,56 @@
+[
+  {
+    "schemaVersion": 1,
+    "reportType": "monitor-analysis",
+    "generatedAt": "2026-12-02T04:00:00+00:00",
+    "version": "1.0.6",
+    "source": {
+      "kind": "installer",
+      "location": "setup.exe",
+      "installerSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mainExeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "coverage": {
+      "bundled": "checked",
+      "peIcons": "partial",
+      "publicAtlas": "skipped",
+      "cdnContent": "skipped"
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "reportType": "asset-audit",
+    "generatedAt": "2026-12-02T04:00:00+00:00",
+    "version": "1.0.6",
+    "source": {
+      "kind": "installer",
+      "location": "setup.exe",
+      "installerSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mainExeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "coverage": {
+      "bundled": "checked",
+      "peIcons": "partial",
+      "publicAtlas": "skipped",
+      "cdnContent": "skipped"
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "reportType": "upstream-sync",
+    "generatedAt": "2026-12-02T04:00:00+00:00",
+    "version": "1.0.6",
+    "source": {
+      "kind": "installer",
+      "location": "setup.exe",
+      "installerSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mainExeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "coverage": {
+      "bundled": "checked",
+      "peIcons": "partial",
+      "publicAtlas": "skipped",
+      "cdnContent": "skipped"
+    }
+  }
+]
