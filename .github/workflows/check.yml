@@ -72,13 +72,10 @@ jobs:
         run: |
           python3 scripts/build-macos.py --offline-full-atlas
           python3 scripts/verify-offline.py
-      - name: Upload standard and offline packages
+      - name: Upload standard test package
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Wuwa-Tappo-macos-${{ github.sha }}
-          path: |
-            app/dist/Wuwa-Tappo-mac-arm64.zip
-            app/dist/Wuwa-Tappo-mac-offline-full-atlas-arm64.zip
-            app/dist/Wuwa-Tappo-mac-offline-full-atlas-arm64.zip.sha256
+          path: app/dist/Wuwa-Tappo-mac-arm64.zip
           if-no-files-found: error

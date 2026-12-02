@@ -13,10 +13,10 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 - 沿用 Windows 官方 1.0.6 的界面和布局，更新预设区、选中高亮和设置分组。简体中文继续使用系统苹方字体。
 - 支持每 30 分钟随机更换角色／配件，以及设置输入随机表情的触发概率。
 - 支持直接更新已有预设，并同步官方筛选排序和登录会话修复。
-- 内置离线图鉴更新至 929 项，加入锁暝、莉莉的外观和表情。
+- 图鉴更新至 929 项，加入锁暝、莉莉的外观和表情。
 - 续期到期时间接入钥匙串，释放取消监听后的回调和停止运行后的 WebView 引用。
 
-标准版与全解锁离线版分别维护独立存档。测试步骤见 [1.0.6 测试表](docs/国服1.0.6测试表.md)，核对依据见 [原版恢复分析](recovered/wuwa-tappo-cn-1.0.6/ANALYSIS.md)。
+测试步骤见 [1.0.6 测试表](docs/国服1.0.6测试表.md)，核对依据见 [原版恢复分析](recovered/wuwa-tappo-cn-1.0.6/ANALYSIS.md)。
 
 <p align="center">
   <img src="docs/images/backpack.png" alt="Wuwa Tappo macOS 1.0.6 的背包界面" width="900">
@@ -26,9 +26,7 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 
 需要 **Apple Silicon Mac 和 macOS 13 或更新版本**。
 
-已发布的安装包见[本 fork 的 Releases](https://github.com/dzp62442/wuwa-tappo-mac/releases/latest)。1.0.6 源码提供标准联网版与全解锁离线版，两者可以共存。
-
-标准版支持通行证、在线背包和联机。离线版提供本地装扮、收藏和预设，支持使用全部 929 项公开素材。[离线版说明](docs/离线全解锁版.md)
+从 [1.0.6 发布页](https://github.com/dzp62442/wuwa-tappo-mac/releases/tag/v1.0.6) 下载标准版 `Wuwa-Tappo-mac-1.0.6-arm64.zip`。退出旧版，解压后将 `Wuwa Tappo.app` 拖入「应用程序」并替换原版。把同页的 `SHA256SUMS.txt` 和 ZIP 放在同一目录，可用 `shasum -a 256 -c SHA256SUMS.txt` 核对下载。
 
 从此前公开发布的 1.0.4 build 14 升级，首次迁移到新签名时需重新授权一次。如果「输入监控」已开启但桌宠仍未计数，可按[开发指南](docs/开发指南.md#更新后验证输入监控)恢复授权。
 
@@ -53,8 +51,6 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 git clone --recurse-submodules https://github.com/dzp62442/wuwa-tappo-mac.git
 cd wuwa-tappo-mac
 python3 scripts/build-macos.py
-# 可选：构建全解锁离线版
-python3 scripts/build-macos.py --offline-full-atlas
 open 'dist/Wuwa Tappo.app'
 ```
 

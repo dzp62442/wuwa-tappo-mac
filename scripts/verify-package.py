@@ -30,6 +30,8 @@ def main():
     files = {APP.name + '/' + str(path.relative_to(APP)): path
              for path in APP.rglob('*') if path.is_file()}
     with zipfile.ZipFile(ARCHIVE) as archive:
+        assert all(mac_name(info).split('/', 1)[0] in {APP.name, '__MACOSX'}
+                   for info in archive.infolist()), 'Unexpected entry outside the standard app'
         members = {mac_name(info): info for info in archive.infolist()
                    if mac_name(info).startswith(APP.name + '/') and not info.is_dir()}
         assert set(files) == set(members), 'Archive inventory differs from application'
@@ -39,6 +41,9 @@ def main():
         assert (executable.external_attr >> 16) & 0o111, 'Archive lost executable permissions'
     plist = plistlib.loads((APP / 'Contents/Info.plist').read_bytes())
     package = json.loads((ROOT / 'package.json').read_text())
+    assert plist['WuwaDistributionVariant'] == 'standard', 'Expected the standard edition'
+    assert plist['CFBundleIdentifier'] == 'io.lliooly.wuwa-tappo.mac', 'Unexpected application identifier'
+    assert plist['CFBundleExecutable'] == 'WuwaTappo', 'Unexpected executable'
     assert plist['CFBundleShortVersionString'] == package['version'], 'Application version differs from package.json'
     assert plist['CFBundleVersion'] == str(package['macosBuild']), 'Application build differs from package.json'
     report = {'status': 'passed', 'signedApplication': True, 'archiveMatchesApplication': True,

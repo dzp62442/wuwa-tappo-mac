@@ -1,4 +1,4 @@
-name: Release macOS editions
+name: Release standard macOS edition
 
 on:
   workflow_dispatch:
@@ -48,7 +48,7 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - name: Build and verify both editions
+      - name: Build and verify the standard edition
         run: |
           python3 -c 'import json, os; assert "v" + json.load(open("package.json"))["version"] == os.environ["RELEASE_TAG"]'
           python3 scripts/release-macos.py
@@ -60,5 +60,5 @@ jobs:
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --verify-tag --draft --title "$TITLE" --notes-file "$OUTPUT/RELEASE-NOTES.md"
           fi
-          gh release upload "$RELEASE_TAG" "$OUTPUT"/*.zip "$OUTPUT"/*.sha256 "$OUTPUT/SHA256SUMS.txt" "$OUTPUT/RELEASE-MANIFEST.json" --clobber
+          gh release upload "$RELEASE_TAG" "$OUTPUT/Wuwa-Tappo-mac-$VERSION-arm64.zip" "$OUTPUT/SHA256SUMS.txt" --clobber
           gh release edit "$RELEASE_TAG" --draft=false --latest --title "$TITLE" --notes-file "$OUTPUT/RELEASE-NOTES.md"

@@ -23,7 +23,7 @@
 - 官方样本与素材依赖唯一配置为 `dependencies.lock.json`，维护流程见 [依赖维护](docs/依赖维护.md)。CI 和构建说明从清单读取素材提交；保留历史验收和来源链接中的旧 SHA。
 - 每次新版或同版本换包，先在素材仓库完成核对日志、索引和提交，再更新清单中的样本来源、两种 SHA-256、证据路径和素材完整提交。不能用检测结果代替素材核对，也不能伪称本地样本已与官方重下载包核实一致。
 - 应用功能、修复和构建行为改变时维护 `macosBuild`、`CHANGELOG.md`、`docs/releases/<version>.md` 和受影响的测试表；版本仍跟随经核实的 Windows 版本。文档／CI 检查调整未改变交付应用时不递增构建号。
-- 提交前执行 `python3 scripts/check-repository.py`、`python3 -m unittest discover -s tests -p 'test_*.py'` 及受影响测试。工作区可运行 `make check-mac`；跨仓库运行 `make check`；发布前完整构建两版并完成人工验收，不能把快速检查当作发布验收。
+- 提交前执行 `python3 scripts/check-repository.py`、`python3 -m unittest discover -s tests -p 'test_*.py'` 及受影响测试。工作区可运行 `make check-mac`；跨仓库运行 `make check`；本 fork 安装与发布标准联网版，离线版仅用于测试。发布前完整构建标准版并完成人工验收，不能把快速检查当作发布验收。
 - 修改依赖格式、检查入口或 CI，必须同步维护开发指南并验证错误版本、错误素材提交、错误样本哈希等拒绝场景。交付说明已执行与未执行的检查及原因。
 
 ## 开发约定与任务接续
