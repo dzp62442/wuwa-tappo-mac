@@ -19,12 +19,16 @@ with tempfile.TemporaryDirectory(prefix='wuwa-update-') as temp:
     run('xcrun', 'swiftc', '-swift-version', '5', '-module-cache-path', ROOT / 'build/module-cache',
         ROOT / 'native/ReleaseUpdate.swift', ROOT / 'native/UpdateInstaller.swift',
         ROOT / 'tests/ReleaseUpdateTests.swift', '-o', runner)
+    # Sign a native fixture built for this runner, independent of platform binary signing rules.
+    fixture = folder / 'fixture'
+    subprocess.run(['xcrun', 'clang', '-x', 'c', '-', '-o', fixture],
+                   input=b'int main(void) { return 0; }\n', check=True)
     for name, build, variant in [('Renamed.app', 21, 'standard'), ('Wuwa Tappo.app', 22, 'standard'),
                                  ('Wuwa Tappo.app', 22, 'offline-full-atlas')]:
         app = folder / name
         contents = app / 'Contents'
         (contents / 'MacOS').mkdir(parents=True, exist_ok=True)
-        shutil.copy('/usr/bin/true', contents / 'MacOS/WuwaTappo')
+        shutil.copy(fixture, contents / 'MacOS/WuwaTappo')
         identifier = 'io.lliooly.wuwa-tappo.mac'
         (contents / 'Info.plist').write_bytes(plistlib.dumps({
             'CFBundleIdentifier': identifier, 'CFBundleExecutable': 'WuwaTappo', 'CFBundlePackageType': 'APPL',
