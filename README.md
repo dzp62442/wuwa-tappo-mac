@@ -2,7 +2,7 @@
   <img src="docs/images/app-icon.png" alt="Wuwa Tappo" width="96" height="96">
   <h1>Wuwa Tappo · macOS</h1>
   <p>把鸣潮桌宠带到 Mac 桌面</p>
-  <p><strong>1.0.7 · build 22</strong> · Apple Silicon · macOS 13+</p>
+  <p><strong>1.0.7 · build 24</strong> · Apple Silicon · macOS 13+</p>
   <p><a href="https://github.com/lliooly/wuwa-tappo-mac/releases/latest">下载安装包</a> · <a href="#使用说明">使用说明</a> · <a href="CHANGELOG.md">更新记录</a></p>
 </div>
 
@@ -42,6 +42,7 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 - **启动并计数**。在菜单栏桌宠图标中选择「授权输入监控…」，在「系统设置 → 隐私与安全性 → 输入监控」启用 Wuwa Tappo，回到应用选择「重试监听」。输入监控用于桌宠动作与点击计数。
 - **登录和收集**。支持国服通行证及游戏 UID 登录。可以查看账号背包和图鉴，换装、收藏、保存预设、合成、兑换及联机。登录会话保存在系统钥匙串。
 - **跟随系统游戏模式**。在「设置 → 游戏模式设置」打开「跟随 macOS 游戏模式」。该功能默认关闭，需要 macOS 14 或更新版本。开启后，桌宠跟随系统状态，桌宠自身的全屏自动切换暂时停用。
+- **登录设备**。从旧版升级后，标准版会尝试为缺少设备登记的旧会话补登记本机。首次失败可在「设置 → 查看设备」重试。
 - **检查更新**。标准版从 1.0.7 build 22 起可在「设置 → 检查更新」选择「下载并安装」。下载期间可取消，校验通过后会保存当前状态、替换应用并重启。选择「稍后」后可点「立即更新」重新进入。旧版首次升级需要手动安装。离线版不联网检查更新。
 
 <p align="center">

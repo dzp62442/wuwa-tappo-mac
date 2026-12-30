@@ -8,6 +8,21 @@ import Foundation
         let devices = redactOriginalLog(#"{"device_name":"Fixture Personal Mac", "deviceId":"local123"}"#)
         precondition(!devices.contains("Personal Mac") && !devices.contains("local123"))
         let service = "io.lliooly.wuwa-tappo.session-test.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: service)!
+        defer { defaults.removePersistentDomain(forName: service) }
+        precondition(!DeviceMigration(restored: false, defaults: defaults).eligible)
+        let migration = DeviceMigration(restored: true, defaults: defaults)
+        precondition(migration.begin("main") && !migration.begin("panel"))
+        migration.finish("panel", success: true)
+        precondition(!migration.begin("panel"))
+        defaults.set("fixture", forKey: "loginDeviceID")
+        migration.finish("main", success: false)
+        let retry = DeviceMigration(restored: true, defaults: defaults)
+        precondition(retry.begin("panel"))
+        retry.finish("panel", success: true)
+        precondition(!retry.begin("main") && !DeviceMigration(restored: true, defaults: defaults).eligible)
+        migration.reset()
+        precondition(!migration.begin("main"))
         let store = OriginalSessionStore(service: service)
         defer { try? store.clear() }
         precondition(store.snapshot().isEmpty)

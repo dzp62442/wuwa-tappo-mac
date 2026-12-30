@@ -122,6 +122,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     private var shortcuts = OriginalFrontend.defaultShortcuts
     private let clickStore = OriginalClickStore()
     private lazy var sessionStore = OriginalSessionStore()
+    private lazy var deviceMigration = DeviceMigration(restored: sessionStore.snapshot()["infoToken"] != nil)
     private let networkMonitor = NWPathMonitor()
     private var onlineReportTimer: Timer?
     private var networkRules: WKContentRuleList?
@@ -247,7 +248,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         let initialSession = online ? sessionStore.snapshot() : [:]
         let sessionJSON = String(data: try! JSONSerialization.data(withJSONObject: initialSession), encoding: .utf8)!
         let nativeSocket = !CommandLine.arguments.contains("--browser-socket")
-        let bootstrap = "window.__MACOS_SHOW_LOGIN_ONLY__=\(showLoginOnly);window.__MACOS_ONLINE__=\(online ? "true" : "false");window.__MACOS_FULL_ATLAS__=\(fullAtlas ? "true" : "false");window.__MACOS_NATIVE_SOCKET__=\(nativeSocket ? "true" : "false");window.__MACOS_INITIAL_SESSION__=\(sessionJSON);"
+        let bootstrap = "window.__MACOS_RESTORE_DEVICE__=\(online && deviceMigration.eligible);window.__MACOS_SHOW_LOGIN_ONLY__=\(showLoginOnly);window.__MACOS_ONLINE__=\(online ? "true" : "false");window.__MACOS_FULL_ATLAS__=\(fullAtlas ? "true" : "false");window.__MACOS_NATIVE_SOCKET__=\(nativeSocket ? "true" : "false");window.__MACOS_INITIAL_SESSION__=\(sessionJSON);"
         let gameModeJSON = String(decoding: try! JSONSerialization.data(withJSONObject: systemGameModeState), as: UTF8.self)
         let gameModeBootstrap = "window.__MACOS_SYSTEM_GAME_MODE__=\(gameModeJSON);"
         config.userContentController.addUserScript(WKUserScript(source: bootstrap + gameModeBootstrap, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -384,8 +385,10 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
                   let name = body["name"] as? String, let value = body["value"] as? String,
                   let days = body["days"] as? Double else { replyHandler(nil, "Invalid session request"); return }
             do {
+                let previous = sessionStore.snapshot()["infoToken"]?["value"] as? String
                 try sessionStore.set(name: name, value: value, days: days, expiresAt: body["expiresAt"] as? Double)
                 let snapshot = sessionStore.snapshot()
+                if name == "infoToken", previous != (snapshot["infoToken"]?["value"] as? String) { deviceMigration.reset() }
                 for view in views.values where view !== message.webView {
                     view.callAsyncJavaScript("window.__MACOS_SESSION__.receive(snapshot)", arguments: ["snapshot": snapshot], in: nil, in: .page, completionHandler: nil)
                 }
@@ -395,7 +398,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         }
         guard let body = message.body as? [String: Any], let label = body["label"] as? String,
               let command = body["command"] as? String else { replyHandler(nil, "Invalid platform request"); return }
-        if ["get_login_device", "open_login_devices_window", "get_login_devices_snapshot", "close_login_devices_window",
+        if ["begin_device_migration", "finish_device_migration", "get_login_device", "open_login_devices_window", "get_login_devices_snapshot", "close_login_devices_window",
             "set_main_pet_sleeping", "restart_desktop_app", "get_latest_app_version", "set_latest_app_version"].contains(command) {
             guard message.frameInfo.isMainFrame, message.webView === views[label],
                   message.frameInfo.request.url?.scheme == "wuwa" else {
@@ -461,7 +464,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         resetInProgress = true
         do {
             try clickStore.preserveForReset(args) {
-                if online { try sessionStore.clear() }
+                if online { try sessionStore.clear(); deviceMigration.reset() }
             }
         } catch {
             resetInProgress = false
@@ -682,6 +685,14 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         case "plugin:window|set_focusable", "plugin:window|set_decorations",
              "plugin:window|set_skip_taskbar", "plugin:window|set_shadow", "plugin:window|set_ignore_cursor_events",
              "plugin:window|set_min_size", "plugin:window|set_max_size", "plugin:window|set_resizable": return null
+        case "begin_device_migration":
+            guard online, !resetInProgress, !petSleeping, ["main", "panel"].contains(caller),
+                  sessionStore.snapshot()["infoToken"] != nil else { return false }
+            return deviceMigration.begin(caller)
+        case "finish_device_migration":
+            guard online, ["main", "panel"].contains(caller) else { return null }
+            deviceMigration.finish(caller, success: args["success"] as? Bool == true)
+            return null
         case "get_login_device":
             guard online else { return null }
             return loginDevice()

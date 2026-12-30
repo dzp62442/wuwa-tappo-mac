@@ -67,3 +67,36 @@ final class OriginalSessionStore {
         NSError(domain: NSOSStatusErrorDomain, code: Int(status), userInfo: [NSLocalizedDescriptionKey: "Unable to persist login session (\(status))"])
     }
 }
+
+/// Coordinate the main and settings WebViews without persisting account identifiers.
+final class DeviceMigration {
+    private let defaults: UserDefaults
+    private let retryKey = "pendingLegacyDeviceRegistration"
+    private var owner: String?
+    private(set) var eligible: Bool
+
+    init(restored: Bool, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        eligible = restored && (defaults.string(forKey: "loginDeviceID") == nil || defaults.bool(forKey: retryKey))
+        if !restored { defaults.removeObject(forKey: retryKey) }
+    }
+
+    func begin(_ window: String) -> Bool {
+        guard eligible, owner == nil else { return false }
+        owner = window
+        defaults.set(true, forKey: retryKey)
+        return true
+    }
+
+    func finish(_ window: String, success: Bool) {
+        guard owner == window else { return }
+        owner = nil
+        if success { reset() }
+    }
+
+    func reset() {
+        eligible = false
+        owner = nil
+        defaults.removeObject(forKey: retryKey)
+    }
+}
