@@ -226,7 +226,7 @@ def prepare(resources):
         Ee.value=s("setting_version_checking");
         try{
             const result=await Gt("check_mac_release");
-            if(result.kind==="available")Ee.value=s("setting_version_new_confirm",{version:result.version});
+            if(result.kind==="available")Ee.value="";
             else if(result.kind==="none")Ee.value=s("setting_version_latest",{version:result.currentVersion});
             else if(result.kind==="disabled")Ee.value=s("setting_version_disabled");
             else Ee.value=s("setting_version_check_failed");
@@ -254,6 +254,9 @@ def prepare(resources):
          'Echo room input locally before asynchronous WK snapshot acknowledgement'),
         ('Ve=Yn(),He=y(!1)', 'Ve=window.__MACOS_ONLINE__===true,He=y(!1)',
          'Enable the macOS release button only in the online edition'),
+        ('g(i(s)("setting_version_check_btn"))',
+         'g(Ie.value&&!He.value?(String(B.value).startsWith("zh")?"立即更新":"Update Now"):i(s)("setting_version_check_btn"))',
+         'Offer installation when a newer release is already known'),
         (handler_before, handler_after, 'Check GitHub releases via the native bridge from the settings button'),
         ('function fn(){', """const systemMode=y(null),systemModeBusy=y(false);
         let unlistenEffectiveMode;

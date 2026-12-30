@@ -76,6 +76,7 @@ jobs:
           python3 scripts/verify-session-store.py
           python3 scripts/verify-game-mode.py
           python3 scripts/verify-resource-directory.py
+          python3 scripts/verify-update.py
       - name: Build and verify offline full atlas edition
         if: runner.os == 'macOS'
         run: |

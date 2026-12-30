@@ -63,7 +63,7 @@ def main():
         run('python3', 'scripts/build-macos.py')
         run('python3', 'scripts/build-macos.py', '--offline-full-atlas')
     run('npm', 'test')
-    for name in ['verify-original-port.py', 'verify-package.py', 'verify-click-store.py', 'verify-session-store.py', 'verify-game-mode.py', 'verify-resource-directory.py', 'verify-offline.py']:
+    for name in ['verify-original-port.py', 'verify-package.py', 'verify-click-store.py', 'verify-session-store.py', 'verify-game-mode.py', 'verify-resource-directory.py', 'verify-update.py', 'verify-offline.py']:
         run('python3', 'scripts/' + name)
     if args.standalone:
         run('python3', 'scripts/verify-standalone.py')
