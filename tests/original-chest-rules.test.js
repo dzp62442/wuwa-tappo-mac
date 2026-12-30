@@ -7,8 +7,8 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 // Execute the recovered release expressions themselves. Account state is a
 // fixture for pure visibility checks; no account service or inventory is used.
 const paths = [
-  new URL('../recovered/wuwa-tappo-cn-1.0.6/frontend/assets/index-BIjyJvO4.js', import.meta.url),
-  new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-BIjyJvO4.js', import.meta.url),
+  new URL('../recovered/wuwa-tappo-cn-1.0.7/frontend/assets/index-D6nMp6kH.js', import.meta.url),
+  new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-D6nMp6kH.js', import.meta.url),
 ];
 
 function section(source, start, end) {
@@ -28,55 +28,56 @@ function chestRequests() {
   const animation = gate(), claim = gate(), bagReads = [], claims = [];
   let balance = 3000, session = 'fixture';
   const context = vm.createContext({
-    S: { isLoggedIn: true, get totalClickCount() { return balance; }, cumulativeClickCount: 3500,
+    A: { isLoggedIn: true, get totalClickCount() { return balance; }, cumulativeClickCount: 3500,
       applyChestClickConsume(count) { balance -= count; } },
-    Je: ref(false), Qn: ref(false), Dt: ref(false), si: ref(false), ci: ref(false),
-    li: ref(false), ui: ref(false), co: ref(true), uo: ref(true), B: ref('fixture'),
-    E: ref(false), N: ref(false), C: ref([]), T: ref([]), wl: 1000,
-    Le: () => false, cn: () => session, Dh: () => animation.promise, ef() {},
-    Zv() { const read = gate(); bagReads.push(read); return read.promise; },
-    Ov(args) { claims.push(args.place); return claim.promise; },
-    Qv: value => value, ct: value => value, Fs: () => true, wh() {}, Un() {}, tf() {}, of() {}, nf() {}, Fv() {},
-    Wg() {}, La() {}, af: () => false, Ns: () => false, St: s => s, Ba: t => t, Oe: s => s,
-    _n() {}, Ap: 0, $n: ref([]), Vr: new Map(), window: { setTimeout() {} }, cf: 0, ag: 0,
-    ge() {}, Go() {}, qr(error) { return error?.code; }, Nt() {}, console: { warn() {} },
+    k: ref(false), fr: ref(false), Vt: ref(false), Ei: ref(false), Oi: ref(false),
+    xi: ref(false), Di: ref(false), _r: ref(true), kr: ref(true), O: ref('fixture'),
+    E: ref(false), N: ref(false), S: ref([]), T: ref([]), me: ref(false), Kl: 1000, In: 1,
+    Oe: () => false, St: () => false, We: () => session, gm: () => animation.promise, Ef() {},
+    Yg() { const read = gate(); bagReads.push(read); return read.promise; },
+    wg(args) { claims.push(args.place); return claim.promise; },
+    Wg: value => value, tt: value => value, ll: () => true, em() {}, Tn() {}, xf() {}, Df() {}, Of() {}, bg() {},
+    Ny() {}, ei() {}, oo() {}, pt() {}, ho: () => '', dl: () => false, Mt: s => s, ni: t => t, Ve: s => s,
+    sn() {}, oh: 0, sr: ref([]), ia: new Map(), window: { setTimeout() {} }, Hf: 0, $g: 0,
+    ge() {}, ke() {}, go(error) { return error?.code; }, Ht() {}, Su() {}, Bf: () => false, Nf() {}, qf() {},
+    console: { warn() {} },
   });
-  vm.runInContext(section(source, 'let He = null, bagSession = null;', 'let ut=null;async function') +
-    section(source, 'function G(){const e=new Map;for(const t of C.value)', 'async function re(e){He&&') +
-    section(source, 'async function Ah(', 'function Mh(e){') +
-    section(source, 'async function nu(e){', 'function fo('), context);
+  vm.runInContext(section(source, 'let He = null, bagSession = null;', 'let ht=null;async function') +
+    section(source, 'function G(){const e=new Map;for(const t of S.value)', 'async function le(e){He&&') +
+    section(source, 'async function im(', 'function cm(e){') +
+    section(source, 'async function Eu(e){', 'function Sr('), context);
   return { animation, claim, bagReads, claims, context, balance: () => balance,
-    hints: () => context.$n.value.map(item => context.Rh(item)), replaceSession() { session = 'different'; } };
+    hints: () => context.sr.value.map(item => context.sm(item)), replaceSession() { session = 'different'; context.In++; } };
 }
 
 test('a slow bag read cannot delay a claim beyond its animation or hold the next chest locked', async () => {
   const s = chestRequests();
-  const first = s.context.nu('left');
-  await s.context.nu('left');
+  const first = s.context.Eu('left');
+  await s.context.Eu('left');
   assert.deepEqual(s.claims, []);
   s.animation.resolve(); await nextTurn();
   assert.deepEqual(s.claims, ['left']);
-  await s.context.nu('right');
+  await s.context.Eu('right');
   s.claim.resolve({ click_consume: 1000, asset_name: 'item', asset_type: 'emote', asset_id: 42 });
   await first;
-  assert.equal(s.context.Qn.value, false);
+  assert.equal(s.context.fr.value, false);
   assert.equal(s.balance(), 2000);
   assert.deepEqual(s.hints(), ['']);
   assert.equal(s.bagReads.length, 1);
   s.bagReads[0].resolve([]); await nextTurn();
   assert.equal(s.bagReads.length, 2);
   s.bagReads[1].resolve([{ asset_id: 42, quantity: 1 }]); await nextTurn();
-  assert.equal(s.context.C.value[0].quantity, 1);
+  assert.equal(s.context.S.value[0].quantity, 1);
   assert.deepEqual(s.claims, ['left']);
 });
 
 test('a fast pre-claim read preserves the original reward labels', async () => {
   for (const owned of [false, true]) {
-    const s = chestRequests(), opening = s.context.nu('right');
+    const s = chestRequests(), opening = s.context.Eu('right');
     s.bagReads[0].resolve(owned ? [{ asset_id: 42, quantity: 1 }] : []);
     await nextTurn();
     assert.deepEqual(s.claims, ['right']);
-    s.context.C.value = []; // Later inventory updates must not change this hint.
+    s.context.S.value = []; // Later inventory updates must not change this hint.
     s.claim.resolve({ click_consume: 1000, asset_name: 'item', asset_type: 'emote', asset_id: 42 });
     s.animation.resolve(); await opening;
     assert.deepEqual(s.hints(), [owned ? 'reward_item_duplicate' : 'reward_item_new_emote']);
@@ -86,66 +87,66 @@ test('a fast pre-claim read preserves the original reward labels', async () => {
 
 test('a replaced session or a failed claim cannot spend clicks or cause a second claim', async () => {
   for (const replaced of [true, false]) {
-    const s = chestRequests(), opening = s.context.nu('left');
+    const s = chestRequests(), opening = s.context.Eu('left');
     if (replaced) s.replaceSession();
     s.bagReads[0].reject(Error('fixture timeout')); await nextTurn();
     if (!replaced) s.claim.reject(Error('fixture unavailable'));
     s.animation.resolve(); await opening;
     assert.deepEqual(s.claims, replaced ? [] : ['left']);
     assert.equal(s.balance(), 3000);
-    assert.equal(s.context.Qn.value, false);
+    assert.equal(s.context.fr.value, false);
   }
 });
 
-test('a current account auth rejection from the bag stops the 1.0.6 claim', async () => {
+test('a current account auth rejection from the bag stops the 1.0.7 claim', async () => {
   for (const code of [10002, 10003]) {
-    const s = chestRequests(), opening = s.context.nu('left');
+    const s = chestRequests(), opening = s.context.Eu('left');
     s.bagReads[0].reject(Object.assign(Error('expired fixture'), { code }));
     await nextTurn();
     s.animation.resolve(); await opening;
     assert.deepEqual(s.claims, []);
     assert.equal(s.balance(), 3000);
-    assert.equal(s.context.Qn.value, false);
+    assert.equal(s.context.fr.value, false);
   }
 });
 
 test('late inventory and claim responses cannot overwrite a replacement account', async () => {
-  const s = chestRequests(), opening = s.context.nu('left');
+  const s = chestRequests(), opening = s.context.Eu('left');
   s.animation.resolve(); await nextTurn();
   s.replaceSession();
-  const newRead = s.context.Rt();
+  const newRead = s.context.Et();
   s.bagReads[1].resolve([{ asset_id: 7, quantity: 2 }]); await newRead;
   s.bagReads[0].resolve([{ asset_id: 42, quantity: 1 }]);
   s.claim.resolve({ click_consume: 1000, asset_name: 'item', asset_type: 'emote', asset_id: 42 });
   await opening;
-  assert.equal(s.context.C.value[0].asset_id, 7);
+  assert.equal(s.context.S.value[0].asset_id, 7);
   assert.equal(s.balance(), 3000);
   assert.deepEqual(s.hints(), []);
   assert.equal(s.bagReads.length, 2);
 });
 
 function originalRules(source, values = {}) {
-  const constants = source.match(/Or=30\*6e4,wl=1e3,o0=2e3,/);
+  const constants = source.match(/Qo=30\*6e4,Kl=1e3,\$0=2e3,/);
   assert(constants, 'Missing original chest constants');
   const ref = value => ({ value });
   let loginEntries = 0;
   const context = {
     pe: getter => ({ get value() { return getter(); } }),
-    S: { isLoggedIn: values.loggedIn ?? true, totalClickCount: values.clicks ?? 0 },
-    Dt: ref(values.loading ?? false), Qn: ref(false), Je: ref(values.disablePointer ?? false),
-    Qt: ref(values.leftMs ?? 0), Zt: ref(values.rightMs ?? 0), or: ref(0), rr: ref(0),
-    Re: ref(values.clicks ?? 0), Ur: ref(values.always ?? false), D: ref(values.hover ?? false),
-    si: ref(false), ci: ref(false), li: ref(false), ui: ref(false), Us: () => 1_000_000,
-    Le: () => false, ef: () => {}, nt: () => { loginEntries++; },
+    A: { isLoggedIn: values.loggedIn ?? true, totalClickCount: values.clicks ?? 0 },
+    Vt: ref(values.loading ?? false), fr: ref(false), k: ref(values.disablePointer ?? false),
+    Kt: ref(values.leftMs ?? 0), Xt: ref(values.rightMs ?? 0), Dr: ref(0), Fr: ref(0),
+    ra: ref(values.clicks ?? 0), ve: ref(values.always ?? false), ue: ref(values.hover ?? false),
+    Ei: ref(false), Oi: ref(false), xi: ref(false), Di: ref(false), ii: () => 1_000_000,
+    Oe: () => false, Ef: () => {}, Vn: () => { loginEntries++; },
     of: () => { throw Error('Guest chest attempted a reward request'); },
   };
-  const code = 'const Or=30*6e4,wl=1e3,o0=2e3;'
-    + section(source, 'function Kc(e){', 'function lo(){')
-    + section(source, 'const co=pe(', 'function Eh(){')
-    + section(source, 'async function nu(e){', 'function fo(')
-    + `;({snapshot:()=>({left:ba.value,right:_a.value,leftReady:co.value,rightReady:uo.value,
-      actionable:Th(),duration:Or,minimum:wl,twoSlots:o0}),
-      remaining:Fo,seconds:Xc,format:Kc,cooldown:va,open:nu})`;
+  const code = 'const Qo=30*6e4,Kl=1e3,$0=2e3;'
+    + section(source, 'function wu(e){', 'function _u(')
+    + section(source, 'const _r=pe(', 'function dm(){')
+    + section(source, 'async function Eu(e){', 'function Sr(')
+    + `;({snapshot:()=>({left:La.value,right:Ba.value,leftReady:_r.value,rightReady:kr.value,
+      actionable:fm(),duration:Qo,minimum:Kl,twoSlots:$0}),
+      remaining:Kr,seconds:bu,format:wu,cooldown:xa,open:Eu})`;
   const api = vm.runInNewContext(code, context);
   return { api, context, loginEntries: () => loginEntries };
 }
@@ -161,9 +162,9 @@ for (const path of paths) {
       await api.open('left');
       await api.open('right');
       assert.equal(loginEntries(), 2);
-      assert.equal(context.S.totalClickCount, clicks);
-      assert.equal(context.or.value, 0);
-      assert.equal(context.rr.value, 0);
+      assert.equal(context.A.totalClickCount, clicks);
+      assert.equal(context.Dr.value, 0);
+      assert.equal(context.Fr.value, 0);
     }
   });
   test(`${label}: logged-in visibility follows character balance and cooldowns`, () => {
@@ -192,10 +193,10 @@ for (const path of paths) {
     assert.equal(api.snapshot().minimum, 1000);
     assert.equal(api.snapshot().twoSlots, 2000);
     api.cooldown('left', 1_800_000);
-    assert.equal(context.or.value, 1_800_000);
-    assert.equal(context.Qt.value, 0);
-    assert.equal(context.Zt.value, 0);
-    assert.equal(context.rr.value, 0);
+    assert.equal(context.Dr.value, 1_800_000);
+    assert.equal(context.Kt.value, 0);
+    assert.equal(context.Xt.value, 0);
+    assert.equal(context.Fr.value, 0);
     assert.equal(api.remaining(1_000_001), 1);
     assert.equal(api.remaining(1_000_000), 0);
     assert.equal(api.remaining(999_999), 0);

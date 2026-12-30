@@ -1,0 +1,1 @@
+import{eG as e,eH as a,p as r}from"./index-BgjmWemv.js";async function p(){await e(),await a();try{await r("exit_app")}catch(t){console.error("[quitApp] exit_app failed",t)}}async function o(){await e(),await a();try{await r("restart_desktop_app")}catch(t){console.error("[restartApp] relaunch failed",t)}}export{p as quitApp,o as restartApp};

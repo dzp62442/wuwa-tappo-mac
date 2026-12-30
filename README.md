@@ -2,21 +2,19 @@
   <img src="docs/images/app-icon.png" alt="Wuwa Tappo" width="96" height="96">
   <h1>Wuwa Tappo · macOS</h1>
   <p>把鸣潮桌宠带到 Mac 桌面</p>
-  <p><strong>1.0.6 · build 21</strong> · Apple Silicon · macOS 13+</p>
+  <p><strong>1.0.7 · build 22</strong> · Apple Silicon · macOS 13+</p>
   <p><a href="https://github.com/dzp62442/wuwa-tappo-mac/releases/latest">下载安装包</a> · <a href="#使用说明">使用说明</a> · <a href="CHANGELOG.md">更新记录</a></p>
 </div>
 
 Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄让共鸣者在桌面上拍桌子，边玩边积累点击，开宝箱收集角色外观、配件和表情。界面沿用国服素材与布局，输入监听、菜单栏、窗口和会话存储接入 macOS。
 
-## 1.0.6 更新
+## 1.0.7 更新
 
-- 沿用 Windows 官方 1.0.6 的界面和布局，更新预设区、选中高亮和设置分组。简体中文继续使用系统苹方字体。
-- 支持每 30 分钟随机更换角色／配件，以及设置输入随机表情的触发概率。
-- 支持直接更新已有预设，并同步官方筛选排序和登录会话修复。
-- 图鉴更新至 929 项，加入锁暝、莉莉的外观和表情。
-- 续期到期时间接入钥匙串，释放取消监听后的回调和停止运行后的 WebView 引用。
+- 同步国服设备列表、登录上限提示和激活入口。Mac 使用应用专属随机标识，睡眠状态随会话保存，睡眠期间暂停拍桌和计数。
+- 公开图鉴增至 940 项，新增安娜、露希尔各 5 套外观和绯雪「月沉霜」，更新 4 套已有外观。
+- 简体中文继续使用系统苹方字体，保留空快捷键保护、多显示器回退、联网恢复和开箱等待修复。
 
-测试步骤见 [1.0.6 测试表](docs/国服1.0.6测试表.md)，核对依据见 [原版恢复分析](recovered/wuwa-tappo-cn-1.0.6/ANALYSIS.md)。
+详见 [1.0.7 测试表](docs/国服1.0.7测试表.md) 和 [原版恢复分析](recovered/wuwa-tappo-cn-1.0.7/ANALYSIS.md)。
 
 <p align="center">
   <img src="docs/images/backpack.png" alt="Wuwa Tappo macOS 1.0.6 的背包界面" width="900">
@@ -26,7 +24,7 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 
 需要 **Apple Silicon Mac 和 macOS 13 或更新版本**。
 
-从 [1.0.6 发布页](https://github.com/dzp62442/wuwa-tappo-mac/releases/tag/v1.0.6) 下载标准版 `Wuwa-Tappo-mac-1.0.6-arm64.zip`。退出旧版，解压后将 `Wuwa Tappo.app` 拖入「应用程序」并替换原版。把同页的 `SHA256SUMS.txt` 和 ZIP 放在同一目录，可用 `shasum -a 256 -c SHA256SUMS.txt` 核对下载。
+从 [1.0.7 发布页](https://github.com/dzp62442/wuwa-tappo-mac/releases/tag/v1.0.7) 下载标准版 `Wuwa-Tappo-mac-1.0.7-arm64.zip`。退出旧版，解压后将 `Wuwa Tappo.app` 拖入「应用程序」并替换原版。把同页的 `SHA256SUMS.txt` 和 ZIP 放在同一目录，可用 `shasum -a 256 -c SHA256SUMS.txt` 核对下载。
 
 从此前公开发布的 1.0.4 build 14 升级，首次迁移到新签名时需重新授权一次。如果「输入监控」已开启但桌宠仍未计数，可按[开发指南](docs/开发指南.md#更新后验证输入监控)恢复授权。
 

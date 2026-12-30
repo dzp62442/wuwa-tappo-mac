@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const assets = new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/', import.meta.url);
-const core = readFileSync(new URL('index-xsA2MGQ8.js', assets), 'utf8');
-const login = readFileSync(new URL('login-BrmTnfVB.js', assets), 'utf8');
+const core = readFileSync(new URL('index-BgjmWemv.js', assets), 'utf8');
+const login = readFileSync(new URL('login-D9Y2Kz9s.js', assets), 'utf8');
 
 function section(source, start, end) {
   const first = source.indexOf(start), last = source.indexOf(end, first);
@@ -36,8 +36,8 @@ function monitor(onlineMode = true) {
     },
   });
   const source = 'const ' + section(core, 'HEALTHCHECK_TIMEOUT_MS=', 'const emptyAssetNameDictionaries=');
-  const gate = section(login, 'async function $(){const n=Date.now()+Ln;', 'async function D(){');
-  vm.runInContext(source + ';const Z=networkSnapshot,Ln=5000;' + gate + ';startNetworkMonitoring()', context);
+  const gate = section(login, 'async function E(){const n=Date.now()+Ln;', 'async function C(){');
+  vm.runInContext(source + ';const Q=networkSnapshot,Ln=5000;' + gate + ';startNetworkMonitoring()', context);
   return {
     context, status: () => vm.runInContext('snapshot.value.status', context),
     requests: () => requests, restore() { healthy = true; },
@@ -63,7 +63,7 @@ test('path recovery just after a failed retry unblocks the passport gate without
     assert.equal(m.requests(), 2);
     m.restore();
     m.context.handleNativeNetworkStatusChanged({ internetAccess: true });
-    const passportReady = m.context.$();
+    const passportReady = m.context.E();
     await m.advance(5100);
     assert.equal(await passportReady, true);
     assert.equal(m.status(), 'online');

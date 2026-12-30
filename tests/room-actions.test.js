@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const assets = new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/', import.meta.url);
-const entry = readFileSync(new URL('index-xsA2MGQ8.js', assets), 'utf8');
-const desktop = readFileSync(new URL('index-BIjyJvO4.js', assets), 'utf8');
+const entry = readFileSync(new URL('index-BgjmWemv.js', assets), 'utf8');
+const desktop = readFileSync(new URL('index-D6nMp6kH.js', assets), 'utf8');
 
 function section(source, start, end) {
   const first = source.indexOf(start);
@@ -34,11 +34,11 @@ test('room kick and ownership transfer send Socket.IO messages for an eligible m
   const sent = [];
   const role = { value: 'member' };
   const room = vm.runInNewContext(
-    section(desktop, 'async function mn(y,_){', 'async function wo(){') + ';({kick:yo,transfer:Vt})',
+    section(desktop, 'async function xt(y,C){', 'async function Vn(){') + ';({kick:nr,transfer:rr})',
     {
-      a: role, j: { value: false }, p: { value: [{ id: 8 }, { id: 9 }] },
-      ee: () => 8, Ke: () => true, jo: reply => reply.c === 0,
-      async Be(event, { u }) { sent.push([event, u]); return { c: 0 }; },
+      a: role, X: { value: false }, p: { value: [{ id: 8 }, { id: 9 }] },
+      te: () => 8, Je: () => true, po: reply => reply.c === 0,
+      async xe(event, { u }) { sent.push([event, u]); return { c: 0 }; },
       setTimeout, clearTimeout,
     },
   );

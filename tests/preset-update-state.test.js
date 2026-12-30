@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-BIjyJvO4.js', import.meta.url), 'utf8');
-const start = source.indexOf('function te(e,t){return e.character_asset_id===t.character_asset_id');
-const end = source.indexOf('async function wt(e){', start);
+const source = readFileSync(new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-D6nMp6kH.js', import.meta.url), 'utf8');
+const start = source.indexOf('function Un(e,t){return e.character_asset_id===t.character_asset_id');
+const end = source.indexOf('async function mt(e){', start);
 assert(start >= 0 && end > start, 'Missing shipped preset update state machine');
 
 function fixture() {
@@ -17,18 +17,18 @@ function fixture() {
   let generation = 0, reject = false, release;
   let gate = Promise.resolve();
   const context = {
-    F: list, j: selected, Q: saving, pe: computed, je: { value: true }, Mt: { value: 'bag' },
-    S: { isLoggedIn: true, userInfo: {} }, Be: { value: false }, _e: computed(() => saving.value),
-    ze: () => ({ ...appearance, emote_asset_ids: [...appearance.emote_asset_ids] }),
-    An: row => (row.emotes ?? []).map(emote => emote.asset_id),
-    Ht: (a,b) => a.length === b.length && a.every((value,index) => value === b[index]),
-    get Ye() { return generation; }, yt: null, Ft: value => value, mo: () => '', Gn: () => '',
-    Oe: value => value, ct: value => value,
-    rg: async body => { requests.push(body); await gate; if (reject) throw Error('fixture failure'); return true; },
-    $e: () => { selected.value = null; }, mt() {}, qt: async () => {}, ge() {},
-    Nt: error => errors.push(error.message), console: { warn() {} },
+    L: list, X: selected, ee: saving, pe: computed, et: { value: true }, At: { value: 'bag' },
+    A: { isLoggedIn: true, userInfo: {} }, xe: { value: false }, Se: computed(() => saving.value),
+    $e: () => ({ ...appearance, emote_asset_ids: [...appearance.emote_asset_ids] }),
+    Cn: row => (row.emotes ?? []).map(emote => emote.asset_id),
+    Ut: (a,b) => a.length === b.length && a.every((value,index) => value === b[index]),
+    get je() { return generation; }, lt: null, pn: value => value, Rr: () => '', Zn: () => '',
+    Ve: value => value, tt: value => value,
+    Jg: async body => { requests.push(body); await gate; if (reject) throw Error('fixture failure'); return true; },
+    ze: () => { selected.value = null; }, pt() {}, Ft: async () => {}, ke() {},
+    Ht: error => errors.push(error.message), console: { warn() {} },
   };
-  const methods = vm.runInNewContext(source.slice(start,end) + ';({save:it,allowed:()=>et.value})', context);
+  const methods = vm.runInNewContext(source.slice(start,end) + ';({save:Qe,allowed:()=>Ae.value})', context);
   return { ...methods, appearance, selected, saving, list, requests, errors,
     reject: value => { reject = value; },
     pause() { gate = new Promise(resolve => { release = resolve; }); },

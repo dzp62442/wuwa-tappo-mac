@@ -5,15 +5,21 @@ import Foundation
         let log = redactOriginalLog(#"Authorization: Bearer secret123 token=abc&rm=123 {"accessToken":"hidden", "cuid":"account"} mobile=13800000000"#)
         precondition(!log.contains("secret123") && !log.contains("abc") && !log.contains("hidden") && !log.contains("account") && !log.contains("13800000000"))
         precondition(log.contains("rm=123"))
+        let devices = redactOriginalLog(#"{"device_name":"Fixture Personal Mac", "deviceId":"local123"}"#)
+        precondition(!devices.contains("Personal Mac") && !devices.contains("local123"))
         let service = "io.lliooly.wuwa-tappo.session-test.\(UUID().uuidString)"
         let store = OriginalSessionStore(service: service)
         defer { try? store.clear() }
         precondition(store.snapshot().isEmpty)
         try store.set(name: "infoToken", value: "isolated-test-token", days: 7)
         try store.set(name: "lastLoginTime", value: "123", days: 7)
+        try store.set(name: "deviceSleeping", value: "1", days: 1)
         let restored = OriginalSessionStore(service: service)
         precondition(restored.snapshot()["infoToken"]?["value"] as? String == "isolated-test-token")
         precondition(restored.snapshot()["lastLoginTime"]?["value"] as? String == "123")
+        precondition(restored.snapshot()["deviceSleeping"]?["value"] as? String == "1")
+        try store.set(name: "deviceSleeping", value: "", days: -1)
+        precondition(OriginalSessionStore(service: service).snapshot()["deviceSleeping"] == nil)
         let absoluteExpiry = Date().timeIntervalSince1970 * 1000 + 3_600_000
         try store.set(name: "infoToken", value: "renewed-token", days: 1.0 / 24, expiresAt: absoluteExpiry)
         precondition(OriginalSessionStore(service: service).snapshot()["infoToken"]?["expires"] as? Double == absoluteExpiry)
