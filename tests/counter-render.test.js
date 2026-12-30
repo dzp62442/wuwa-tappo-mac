@@ -4,18 +4,18 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 // Exercise the expression actually present in the staged original frontend.
-const source = readFileSync(new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-BIjyJvO4.js', import.meta.url), 'utf8');
-const start = source.indexOf('xe("div",e0,[(Ee(!0),Ge(Fr,null,Lr(Array.from(_l(ft.value))');
+const source = readFileSync(new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-D6nMp6kH.js', import.meta.url), 'utf8');
+const start = source.indexOf('Ee("div",X0,[(Re(!0),qe(co,null,uo(Array.from(yi(eh.value))');
 const end = source.indexOf(',128))])', start);
 assert(start >= 0 && end > start, 'Desktop counter glyph patch is missing');
 const expression = source.slice(start, end + ',128))])'.length);
-const render = vm.runInNewContext(`value => { const ft={value}; return ${expression}; }`, {
-  xe: (tag, props, children) => ({ tag, props, children }),
-  Ge: (tag, props, children) => ({ tag, props, children }),
-  Ee: () => undefined,
-  Lr: (items, fn) => Array.from(items, fn),
-  _l: value => value == null ? '' : String(value),
-  Fr: 'fragment', e0: { class: 'text web-bold-font' },
+const render = vm.runInNewContext(`value => { const eh={value}; return ${expression}; }`, {
+  Ee: (tag, props, children) => ({ tag, props, children }),
+  qe: (tag, props, children) => ({ tag, props, children }),
+  Re: () => undefined,
+  uo: (items, fn) => Array.from(items, fn),
+  yi: value => value == null ? '' : String(value),
+  co: 'fragment', X0: { class: 'text web-bold-font' },
 });
 
 test('desktop counter retains the exact value using one inline glyph per character', () => {

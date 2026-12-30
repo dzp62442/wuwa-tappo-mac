@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const dir = new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/', import.meta.url);
-const entry = readFileSync(new URL('index-xsA2MGQ8.js', dir), 'utf8');
-const desktop = readFileSync(new URL('index-BIjyJvO4.js', dir), 'utf8');
+const entry = readFileSync(new URL('index-BgjmWemv.js', dir), 'utf8');
+const desktop = readFileSync(new URL('index-D6nMp6kH.js', dir), 'utf8');
 function section(source, start, end) {
   const a = source.indexOf(start), b = source.indexOf(end, a + start.length);
-  assert(a >= 0 && b > a, `Missing 1.0.6 behavior: ${start}`);
+  assert(a >= 0 && b > a, `Missing 1.0.7 behavior: ${start}`);
   return source.slice(a, b);
 }
 test('official settings migrate disabled random emotes and clamp the probability to 0–50 percent', () => {
@@ -55,12 +55,12 @@ test('an authentication error from the replaced session cannot log out the new s
 test('random outfit keeps one deadline, catches up after sleep, and cancels on disable or unmount', () => {
   let now = 1000, next = 0, changed = 0;
   const timers = new Map(), storage = new Map();
-  const api = vm.runInNewContext('let Ia,vs=0,Ra={},Ni=false;const Xo=1800000,bl="deadline";'
-    + section(desktop, 'function pu(){', 'function mu(')
-    + ';({configure:hu,dispose:()=>{Ni=true;pu()},generation:()=>vs})', {
-    Date: { now: () => now }, localStorage: { getItem: key => storage.get(key), setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k) },
+  const api = vm.runInNewContext('let Va,Ga=0,Eo={},cs=false;const lo=1800000,Xl="deadline";'
+    + section(desktop, 'function Vs(){', 'function Uu(')
+    + ';({configure:Ys,dispose:()=>{cs=true;Vs()},generation:()=>Ga})', {
+    me: {value:false}, St: () => false, Pe: () => {}, Date: { now: () => now }, localStorage: { getItem: key => storage.get(key), setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k) },
     setTimeout: (fn, delay) => { const id = ++next; timers.set(id, { fn, delay }); return id; },
-    clearTimeout: id => timers.delete(id), cm: () => { changed++; },
+    clearTimeout: id => timers.delete(id), zm: () => { changed++; },
   });
   api.configure({ randomCharacter: true, randomAccessory: false });
   for (let n=0; n<100; n++) api.configure({ randomCharacter: true, randomAccessory: true });
@@ -78,9 +78,9 @@ test('random outfit keeps one deadline, catches up after sleep, and cancels on d
 test('input random emotes respect zero probability, visibility and the equipped list', () => {
   const probability = { value: 5 }, visible = { value: true }, equipped = { value: [{ id: 3, name: 'happy.png' }] };
   const sent = []; let random = 0;
-  const run = vm.runInNewContext(section(desktop, 'function ga(){', 'function _h(') + ';ga', {
-    tr: probability, _: visible, Ma: equipped, Math: { random: () => random, floor: Math.floor },
-    z: path => path, Zc: (emote, reason) => sent.push([emote.id, emote.src, reason]),
+  const run = vm.runInNewContext(section(desktop, 'function Oa(){', 'function nm(') + ';Oa', {
+    me: {value:false}, Qr: () => false, _e: probability, Ce: visible, Ya: equipped, Math: { random: () => random, floor: Math.floor },
+    z: path => path, Mu: (emote, reason) => sent.push([emote.id, emote.src, reason]),
   });
   run(); assert.deepEqual(sent, [[3, 'emote/happy.png', 'input']]);
   probability.value = 0; run(); probability.value = 5; visible.value = false; run();
@@ -103,4 +103,29 @@ test('filter ordering uses the official remote response and the archived order o
   assert.equal(localReads, 1);
   window.__MACOS_ONLINE__ = false;
   await assert.rejects(run('wuwa://app/public'), /Offline/);
+});
+
+test('sleep freezes clap input, uses head2 and resets the animated body', () => {
+  const me = { value: false }, R = { value: 3 }, I = { value: 1 };
+  let clicks = 0;
+  const api = vm.runInNewContext(section(desktop, 'function xt(){me.value||', ',rr=pe(')
+    + ';' + section(desktop, 'function tu(){R.value=1', 'function Rh(') + ';({xt,nr,tu})', {
+    me, R, I, A: { incrementLocalClickCount: () => clicks++ }, pe: get => ({ get value() { return get(); } }),
+    P: { value: 'fixture' }, un: () => 1, Q: value => value.action, wn: null,
+  });
+  api.xt(); assert.equal(api.nr.value, 1);
+  me.value = true; api.tu(); api.xt();
+  assert.equal(R.value, 1); assert.equal(api.nr.value, 2); assert.equal(clicks, 1);
+  me.value = false; api.xt(); assert.equal(clicks, 2);
+  assert(desktop.includes('e&&(tu(),ko.value=!1),au(e)'));
+  assert(desktop.includes('uo(3,n=>Ee("img",{key:n,src:qt(Zy)'));
+});
+
+test('device list keeps the server limit and ignores rows with missing IDs', () => {
+  const parse = vm.runInNewContext(section(entry, 'function parseLoginDeviceLimit(', 'function openLoginDeviceLimitWindow(')
+    + ';parseLoginDeviceLimit', { readText: value => String(value ?? '').trim(), readTimestamp: Number });
+  assert.equal(parse({ devices: [] }), undefined);
+  const snapshot = parse({ devices: [{ device_id: 'mac', device_name: 'Test Mac' }, {}], limit: 3, active_device_id: 'mac' });
+  assert.equal(snapshot.count, 1); assert.equal(snapshot.limit, 3);
+  assert.equal(snapshot.activeDeviceId, 'mac'); assert.equal(snapshot.devices[0].name, 'Test Mac');
 });

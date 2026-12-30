@@ -57,7 +57,7 @@ def main():
         assert (members[APP.name + '/Contents/MacOS/WuwaTappoOffline'].external_attr >> 16) & 0o111
     inventory = RESOURCES / 'original/public/offline-inventory.json'
     rows = json.loads(inventory.read_text())
-    assert len(rows) == len({row['asset_id'] for row in rows}) == 929
+    assert len(rows) == len({row['asset_id'] for row in rows}) == 940
     catalog = json.loads((ROOT.parent / 'wuwa-tappo-assets/data/catalog.json').read_text())['items']
     assert {(row['asset_type'], row['asset_id']) for row in rows} == {(item['type'], item['assetId']) for item in catalog}
     for item in catalog:

@@ -35,14 +35,27 @@ final class OfflineAtlasStore {
         if let saved = defaults.dictionary(forKey: key) {
             do {
                 guard saved["version"] as? Int == 1 else { throw CocoaError(.coderInvalidValue) }
-                let appearance = try validateAppearance(saved)
+                var replacements = [Int: Int]()
+                for row in rows where row["asset_type"] as? String == "accessory" {
+                    if let old = row["previous_asset_id"] as? Int, index[old] == nil {
+                        replacements[old] = row["asset_id"] as? Int
+                    }
+                }
+                func migrated(_ row: [String: Any]) -> [String: Any] {
+                    var result = row
+                    if let id = row["accessory_asset_id"] as? Int, let current = replacements[id] {
+                        result["accessory_asset_id"] = current
+                    }
+                    return result
+                }
+                let appearance = try validateAppearance(migrated(saved))
                 state.merge(appearance) { _, new in new }
-                state["favorites"] = (saved["favorites"] as? [Int] ?? []).filter { index[$0] != nil }
+                state["favorites"] = (saved["favorites"] as? [Int] ?? []).map { replacements[$0] ?? $0 }.filter { index[$0] != nil }
                 let presets = saved["presets"] as? [[String: Any]] ?? []
                 var ids = Set<Int>()
                 state["presets"] = presets.prefix(Self.presetLimit).compactMap { row -> [String: Any]? in
                     guard let id = row["preset_id"] as? Int, id > 0, ids.insert(id).inserted,
-                          let valid = try? validateAppearance(row) else { return nil }
+                          let valid = try? validateAppearance(migrated(row)) else { return nil }
                     return valid.merging(["preset_id": id]) { _, new in new }
                 }
             } catch {

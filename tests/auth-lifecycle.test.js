@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-xsA2MGQ8.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-BgjmWemv.js', import.meta.url), 'utf8');
 const sessionSource = readFileSync(new URL('../original-adapter/session.js', import.meta.url), 'utf8');
 function section(start, end) {
   const a = source.indexOf(start), b = source.indexOf(end, a);
@@ -14,7 +14,7 @@ function section(start, end) {
 
 test('shipped auth errors clear both session values and propagate to another window', async () => {
   for (const code of [10002, 10003]) {
-    const stored = { infoToken: { value: 'fixture', expires: Date.now() + 10000 },
+    const stored = { deviceSleeping: { value: '1', expires: Date.now() + 10000 }, infoToken: { value: 'fixture', expires: Date.now() + 10000 },
       lastLoginTime: { value: 'fixture-time', expires: Date.now() + 10000 } };
     let remote;
     const makeSession = () => {
@@ -31,12 +31,12 @@ test('shipped auth errors clear both session values and propagate to another win
     const local = makeSession();
     let logouts = 0;
     const context = vm.createContext({
-      setCookie: (...args) => local.set(...args), getCookie: key => local.get(key),
+      getTokenRemainingMs: () => null, setCookie: (...args) => local.set(...args), getCookie: key => local.get(key),
       isApiSuccess: value => value === 0 || value === 200,
       // Resolve the module boundary without loading SDK or contacting services.
       __vitePreload: () => Promise.resolve({ logoutAccount() { logouts++; } }),
     });
-    vm.runInContext(section('function clearAuthTokens()', 'let renewInFlight=') +
+    vm.runInContext(section('function setDeviceSessionSleeping(', 'let renewInFlight=') +
       section('function handleApiCode(', 'function unwrapApiData('), context);
     context.handleApiCode(code);
     assert.equal(local.get('infoToken'), null);
@@ -63,7 +63,7 @@ test('shipped renewal coalesces requests and only extends expiry after confirmed
     let release, calls = 0, extensions = 0, token = "fixture-original";
     const gate = new Promise(resolve => { release = resolve; });
     const context = vm.createContext({
-      shouldRenewToken: () => true,
+      isDeviceSessionSleeping: () => false, shouldRenewToken: () => true,
       async refreshToken() {
         calls++; await gate;
         if (outcome === 'network') throw Object.assign(Error('fixture network failure'), { code: -1 });
@@ -96,13 +96,13 @@ test('shipped renewal coalesces requests and only extends expiry after confirmed
   }
 });
 
-test('1.0.6 renewal writes its absolute server expiry through the actual Mac session adapter', async () => {
+test('1.0.7 renewal writes its absolute server expiry through the actual Mac session adapter', async () => {
   const expiry = Date.now() + 3600000, writes = [];
   const window = { __MACOS_INITIAL_SESSION__: { infoToken: { value: 'fixture-token', expires: expiry - 1000 } },
     webkit: { messageHandlers: { originalSession: { postMessage: async payload => writes.push(payload) } } } };
   vm.runInNewContext(sessionSource, { window });
   const session = window.__MACOS_SESSION__;
-  const context = vm.createContext({ shouldRenewToken: () => true, refreshToken: async () => ({ expire_at_ms: expiry }),
+  const context = vm.createContext({ isDeviceSessionSleeping: () => false, shouldRenewToken: () => true, refreshToken: async () => ({ expire_at_ms: expiry }),
     unwrapApiData: value => value, getCookie: name => session.get(name), setCookie: (...args) => session.set(...args),
     parseApiErrorCode: () => 0, console });
   vm.runInContext(section('let renewInFlight=null,', 'const tokenRenewal='), context);
@@ -110,4 +110,18 @@ test('1.0.6 renewal writes its absolute server expiry through the actual Mac ses
   await session.flush();
   assert.deepEqual(writes.map(row => [row.name, row.expiresAt]), [['infoToken', expiry], ['lastLoginTime', expiry]]);
   assert(writes.every(row => row.days > 0 && row.days < 1));
+});
+
+test('inactive device state follows expiry and clears on reactivation or logout', () => {
+  const expiry = Date.now() + 3600000;
+  const values = new Map();
+  const api = vm.runInNewContext(section('function applyAuthTokens(', 'let renewInFlight=') + ';({applyAuthTokens,isDeviceSessionSleeping,clearAuthTokens})', {
+    getCookie: key => values.get(key)?.value, parseTokenExpireMs: Number, getTokenRemainingMs: () => null,
+    setCookie(key, value, until) { if (value) values.set(key, {value, until}); else values.delete(key); },
+  });
+  const inactive = {token:'fixture',expire_time:expiry,is_active:0};
+  api.applyAuthTokens(inactive);
+  assert(api.isDeviceSessionSleeping()); assert.equal(values.get('deviceSleeping').until.getTime(), expiry);
+  api.applyAuthTokens({...inactive, is_active:1}); assert(!api.isDeviceSessionSleeping());
+  api.applyAuthTokens(inactive); api.clearAuthTokens(); assert.equal(values.size, 0);
 });

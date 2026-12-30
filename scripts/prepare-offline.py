@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def prepare(resources):
     target = resources / 'original'
     catalog = json.loads((ROOT.parent / 'wuwa-tappo-assets/data/catalog.json').read_text())['items']
+    # Keep pre-1.0.7 offline saves valid across the two verified accessory ID changes.
+    changes = json.loads((ROOT.parent / 'wuwa-tappo-assets/data/来源快照/cn-1.0.7/changes.json').read_text())
+    previous_ids = {row['appearanceAssetId']: row['assetId'] for row in changes['idMappings']}
     inventory = []
     appearance = {key: {} for key in ['character_skin', 'accessory', 'emote',
                                      'character_skin_atlas', 'accessory_atlas', 'emote_atlas']}
@@ -43,7 +46,7 @@ def prepare(resources):
             'url': 'library/' + quote(item['files']['atlas']['path'])}
         inventory.append({**item['atlasEntry'], 'asset_id': identifier, 'asset_type': kind,
                           'rarity': item['rarity'], 'role_id': str(meta.get('game_role_id') or 0),
-                          'metadata': meta})
+                          'metadata': meta, **({'previous_asset_id': previous_ids[identifier]} if identifier in previous_ids else {})})
     # Stable default; never substitute a different character for a missing asset.
     inventory.sort(key=lambda row: (row['asset_name'] != 'role_1501_1001.png', row['asset_id']))
     (target / 'public/offline-inventory.json').write_text(json.dumps(inventory, ensure_ascii=False))
@@ -63,10 +66,10 @@ def prepare(resources):
         path.write_text(text.replace(before, after))
         manifest['entryPatches'].append({'file': file, 'before': before, 'after': after, 'reason': reason})
 
-    entry = 'assets/index-xsA2MGQ8.js'
+    entry = 'assets/index-BgjmWemv.js'
     api = 'window.__OFFLINE_FULL_ATLAS__.api'
     for function, args, action, values in [
-        ('getBagList', '', 'bag', '{}'), ('userInfo', '', 'user', '{}'),
+        ('getBagList', '', 'bag', '{}'), ('userInfo', 'e=getCookie("infoToken")??void 0,t={}', 'user', '{}'),
         ('getPresetList', '', 'presets', '{}'), ('updateUserAppearance', 'e', 'appearance', 'e'),
         ('createPreset', 'e', 'create-preset', 'e'), ('updatePreset', 'e,t', 'update-preset', 'e'), ('deletePreset', 'e', 'delete-preset', '{preset_id:e}'),
         ('favoriteAsset', 'e', 'favorite', '{asset_id:e,enabled:true}'),
@@ -89,31 +92,32 @@ def prepare(resources):
     patch(entry, 'async function ensureAppearanceAssetCatalog(e){',
           'async function ensureAppearanceAssetCatalog(e){return true;', 'Keep bundled appearance catalog')
 
-    main = 'assets/index-BIjyJvO4.js'
-    patch(main, 'async function _m(){', '''async function _m(){
-      B.value="wuwa://app";$c();Qc();Xe.value=true;await dr();return;
+    main = 'assets/index-D6nMp6kH.js'
+    patch(main, 'async function iv(){', '''async function iv(){
+      O.value="wuwa://app";Au();Iu();Ke.value=true;await br();return;
       ''', 'Initialize the pet with the stored local appearance')
-    patch(main, 'async function gr(e){', 'async function gr(e){return;', 'Skip remote configuration')
-    patch(main, 'async function zn(y="unknown"){', 'async function zn(y="unknown"){return;', 'Skip lobby socket initialization')
-    patch(main, 'async function je(y=!1,_=P){', 'async function je(y=!1,_=P){return;', 'Keep click totals local')
-    patch(main, 'function kt(){je.value&&_f(ou())}', '''function kt(){je.value&&_f(ou())}
+    patch(main, 'async function Fo(e){', 'async function Fo(e){return;', 'Skip remote configuration')
+    patch(main, 'async function or(y="unknown"){', 'async function or(y="unknown"){return;', 'Skip lobby socket initialization')
+    patch(main, 'async function _o(y=!1,C=P){', 'async function _o(y=!1,C=P){return;', 'Keep click totals local')
+    patch(main, 'function gt(){et.value&&ed(xu())}', '''function gt(){et.value&&ed(xu())}
       function receiveOfflineAtlasChange(){
-        $c();Qc();Promise.all([dr(),Rt(),qt({force:true})]).then(kt);
+        Au();Iu();Promise.all([br(),Et(),Ft({force:true})]).then(gt);
       }
       window.addEventListener("offline-atlas-changed",receiveOfflineAtlasChange);
       ''', 'Refresh appearance, inventory and presets across windows')
-    patch(main, 'ti(()=>{Ni=!0,',
-          'ti(()=>{window.removeEventListener("offline-atlas-changed",receiveOfflineAtlasChange);Ni=!0,',
+    patch(main, 'cs=!0,Vc?.(),',
+          'window.removeEventListener("offline-atlas-changed",receiveOfflineAtlasChange);cs=!0,Vc?.(),',
           'Release the local appearance listener when the desktop unmounts')
-    panel = 'assets/index-BCb7EsMS.js'
-    patch('assets/switchDisplayMonitor-BrGq9p38.js',
+    panel = 'assets/index-Bf6bMMDu.js'
+    patch('assets/switchDisplayMonitor-Dqw3HSV8.js',
           '{key:"exchange",labelKey:"nav_synthesis"},{key:"room",labelKey:"nav_rooms"},',
           '', 'Remove synthesis and room navigation from offline panels')
-    for row, feature in [('li', 'server chests'), ('Ua', 'redemption')]:
+    patch(panel, 'F.value?(c(),p("div",Xa,', 'false?(c(),p("div",Xa,', 'Hide online device management')
+    for row, feature in [('Ci', 'server chests'), ('tl', 'redemption')]:
         patch(panel, row+'={class:"setting-item"}', row+'={class:"setting-item offline-unavailable"}',
               f'Hide {feature} row')
-    for handler, feature in [('un', 'updates'), ('on', 'account reset'), ('tn', 'account character selection')]:
-        anchor = 'onClick:E(' + handler + ',["stop"])'
+    for handler, feature in [('_n', 'updates'), ('vn', 'account reset'), ('un', 'account character selection')]:
+        anchor = 'onClick:M(' + handler + ',["stop"])'
         patch(panel, anchor, '"data-offline-unavailable":"",' + anchor, f'Hide {feature} action')
 
     # Offline stylesheet and DOM decoration cover lazy-loaded original components.

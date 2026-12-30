@@ -7,7 +7,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'recovered/wuwa-tappo-cn-1.0.6/frontend'
+SOURCE = ROOT / 'recovered/wuwa-tappo-cn-1.0.7/frontend'
 STAGED = ROOT / 'dist/Wuwa Tappo.app/Contents/Resources/original'
 manifest = json.loads((STAGED / 'adapter-manifest.json').read_text())
 recovery = json.loads((SOURCE.parent / 'manifest.json').read_text())
@@ -22,7 +22,7 @@ if executable.exists():
         for chunk in iter(lambda: stream.read(1024 * 1024), b''):
             digest.update(chunk)
     assert digest.hexdigest() == recovery['sourceSha256'], 'Archived Windows source executable changed'
-allowed = {'index.html', 'assets/index-xsA2MGQ8.js', 'assets/index-BIjyJvO4.js', 'assets/index-BCb7EsMS.js', 'assets/login-BrmTnfVB.js'}
+allowed = {'index.html', 'assets/index-BgjmWemv.js', 'assets/index-D6nMp6kH.js', 'assets/index-Bf6bMMDu.js', 'assets/login-D9Y2Kz9s.js'}
 changed = []
 for entry in manifest['sourceFiles']:
     path = entry['path']
@@ -45,9 +45,17 @@ subprocess.run(['node', '--check', str(STAGED / 'tauri-adapter.js')], check=True
 asset_map = (STAGED / 'offline-assets.js').read_text()
 asset_map = json.loads(asset_map.split('=', 1)[1].removesuffix(';'))
 from urllib.parse import unquote, urlsplit
+catalog = json.loads((ROOT.parent / 'wuwa-tappo-assets/data/catalog.json').read_text())
+for item in catalog['items']:
+    for file in item['files'].values():
+        if source := file.get('sourceUrl'):
+            target = asset_map[source.split('?', 1)[0]]
+            assert target == asset_map[urlsplit(source).path.lstrip('/')], source
+            resolved = STAGED / unquote(urlsplit(target).path).lstrip('/')
+            assert hashlib.sha256(resolved.read_bytes()).hexdigest() == file['sha256'], source
 for url in asset_map.values():
     assert (STAGED / unquote(urlsplit(url).path).lstrip('/')).is_file(), url
-assert len(json.loads((STAGED / 'public/atlas.json').read_text())['data']) == 929
+assert len(json.loads((STAGED / 'public/atlas.json').read_text())['data']) == 940
 print(f'PASS: {len(archived)} recovered files match extraction manifest; only {len(changed)} staged files patched')
-print(f'PASS: release JS syntax, {len(asset_map)} explicit local asset mappings, 929 public gallery entries')
+print(f'PASS: release JS syntax, {len(asset_map)} explicit local asset mappings, 940 public gallery entries')
 print(f'PASS: all {len(official_css)} official stylesheets unchanged; no custom panel theme')

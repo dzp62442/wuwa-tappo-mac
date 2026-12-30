@@ -6,8 +6,8 @@ import vm from 'node:vm';
 // Execute the recovered release expressions themselves. Account state is a
 // fixture for pure visibility checks; no account service or inventory is used.
 const paths = [
-  new URL('../recovered/wuwa-tappo-cn-1.0.6/frontend/assets/index-BIjyJvO4.js', import.meta.url),
-  new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-BIjyJvO4.js', import.meta.url),
+  new URL('../recovered/wuwa-tappo-cn-1.0.7/frontend/assets/index-D6nMp6kH.js', import.meta.url),
+  new URL('../dist/Wuwa Tappo.app/Contents/Resources/original/assets/index-D6nMp6kH.js', import.meta.url),
 ];
 
 function section(source, start, end) {
@@ -17,27 +17,27 @@ function section(source, start, end) {
 }
 
 function originalRules(source, values = {}) {
-  const constants = source.match(/Or=30\*6e4,wl=1e3,o0=2e3,/);
+  const constants = source.match(/Qo=30\*6e4,Kl=1e3,\$0=2e3,/);
   assert(constants, 'Missing original chest constants');
   const ref = value => ({ value });
   let loginEntries = 0;
   const context = {
     pe: getter => ({ get value() { return getter(); } }),
-    S: { isLoggedIn: values.loggedIn ?? true, totalClickCount: values.clicks ?? 0 },
-    Dt: ref(values.loading ?? false), Qn: ref(false), Je: ref(values.disablePointer ?? false),
-    Qt: ref(values.leftMs ?? 0), Zt: ref(values.rightMs ?? 0), or: ref(0), rr: ref(0),
-    Re: ref(values.clicks ?? 0), Ur: ref(values.always ?? false), D: ref(values.hover ?? false),
-    si: ref(false), ci: ref(false), li: ref(false), ui: ref(false), Us: () => 1_000_000,
-    Le: () => false, ef: () => {}, nt: () => { loginEntries++; },
+    A: { isLoggedIn: values.loggedIn ?? true, totalClickCount: values.clicks ?? 0 },
+    Vt: ref(values.loading ?? false), fr: ref(false), k: ref(values.disablePointer ?? false),
+    Kt: ref(values.leftMs ?? 0), Xt: ref(values.rightMs ?? 0), Dr: ref(0), Fr: ref(0),
+    ra: ref(values.clicks ?? 0), ve: ref(values.always ?? false), ue: ref(values.hover ?? false),
+    Ei: ref(false), Oi: ref(false), xi: ref(false), Di: ref(false), ii: () => 1_000_000,
+    Oe: () => false, Ef: () => {}, Vn: () => { loginEntries++; },
     of: () => { throw Error('Guest chest attempted a reward request'); },
   };
-  const code = 'const Or=30*6e4,wl=1e3,o0=2e3;'
-    + section(source, 'function Kc(e){', 'function lo(){')
-    + section(source, 'const co=pe(', 'function Eh(){')
-    + section(source, 'async function nu(e){', 'function fo(')
-    + `;({snapshot:()=>({left:ba.value,right:_a.value,leftReady:co.value,rightReady:uo.value,
-      actionable:Th(),duration:Or,minimum:wl,twoSlots:o0}),
-      remaining:Fo,seconds:Xc,format:Kc,cooldown:va,open:nu})`;
+  const code = 'const Qo=30*6e4,Kl=1e3,$0=2e3;'
+    + section(source, 'function wu(e){', 'function _u(')
+    + section(source, 'const _r=pe(', 'function dm(){')
+    + section(source, 'async function Eu(e){', 'function Sr(')
+    + `;({snapshot:()=>({left:La.value,right:Ba.value,leftReady:_r.value,rightReady:kr.value,
+      actionable:fm(),duration:Qo,minimum:Kl,twoSlots:$0}),
+      remaining:Kr,seconds:bu,format:wu,cooldown:xa,open:Eu})`;
   const api = vm.runInNewContext(code, context);
   return { api, context, loginEntries: () => loginEntries };
 }
@@ -53,9 +53,9 @@ for (const path of paths) {
       await api.open('left');
       await api.open('right');
       assert.equal(loginEntries(), 2);
-      assert.equal(context.S.totalClickCount, clicks);
-      assert.equal(context.or.value, 0);
-      assert.equal(context.rr.value, 0);
+      assert.equal(context.A.totalClickCount, clicks);
+      assert.equal(context.Dr.value, 0);
+      assert.equal(context.Fr.value, 0);
     }
   });
   test(`${label}: logged-in visibility follows character balance and cooldowns`, () => {
@@ -84,10 +84,10 @@ for (const path of paths) {
     assert.equal(api.snapshot().minimum, 1000);
     assert.equal(api.snapshot().twoSlots, 2000);
     api.cooldown('left', 1_800_000);
-    assert.equal(context.or.value, 1_800_000);
-    assert.equal(context.Qt.value, 0);
-    assert.equal(context.Zt.value, 0);
-    assert.equal(context.rr.value, 0);
+    assert.equal(context.Dr.value, 1_800_000);
+    assert.equal(context.Kt.value, 0);
+    assert.equal(context.Xt.value, 0);
+    assert.equal(context.Fr.value, 0);
     assert.equal(api.remaining(1_000_001), 1);
     assert.equal(api.remaining(1_000_000), 0);
     assert.equal(api.remaining(999_999), 0);

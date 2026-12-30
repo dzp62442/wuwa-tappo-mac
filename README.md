@@ -2,21 +2,19 @@
   <img src="docs/images/app-icon.png" alt="Wuwa Tappo" width="96" height="96">
   <h1>Wuwa Tappo · macOS</h1>
   <p>把鸣潮桌宠带到 Mac 桌面</p>
-  <p><strong>1.0.6 · build 20</strong> · Apple Silicon · macOS 13+</p>
+  <p><strong>1.0.7 · build 21</strong> · Apple Silicon · macOS 13+</p>
   <p><a href="https://github.com/lliooly/wuwa-tappo-mac/releases/latest">下载安装包</a> · <a href="#使用说明">使用说明</a> · <a href="CHANGELOG.md">更新记录</a></p>
 </div>
 
 Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄让共鸣者在桌面上拍桌子，边玩边积累点击，开宝箱收集角色外观、配件和表情。界面沿用国服素材与布局，输入监听、菜单栏、窗口和会话存储接入 macOS。
 
-## 1.0.6 更新
+## 1.0.7 更新
 
-- 沿用 Windows 官方 1.0.6 的界面、布局和全部样式，更新预设区、选中高亮和设置分组。
-- 支持每 30 分钟随机更换角色／配件，以及设置输入随机表情的触发概率。
-- 支持直接更新已有预设，并同步官方筛选排序和登录会话修复。
-- 内置离线图鉴更新至 929 项，加入锁暝、莉莉的外观和表情。
-- 续期到期时间接入钥匙串，释放取消监听后的回调和停止运行后的 WebView 引用。
+- 同步国服设备列表、登录上限提示和激活入口。Mac 使用应用专属随机标识，睡眠状态随会话保存，睡眠期间暂停拍桌和计数。
+- 公开图鉴增至 940 项，新增安娜、露希尔各 5 套外观和绯雪「月沉霜」，更新 4 套已有外观。
+- 离线版迁移飞廉之猩、燎照之骑的装扮、收藏和预设，保留独立存档。
 
-标准版与全解锁离线版同页发布，分别维护独立存档。测试步骤见 [1.0.6 测试表](docs/国服1.0.6测试表.md)，核对依据见 [原版恢复分析](recovered/wuwa-tappo-cn-1.0.6/ANALYSIS.md)。
+详见 [1.0.7 测试表](docs/国服1.0.7测试表.md) 和 [原版恢复分析](recovered/wuwa-tappo-cn-1.0.7/ANALYSIS.md)。
 
 <p align="center">
   <img src="docs/images/backpack.png" alt="Wuwa Tappo macOS 1.0.6 的背包界面" width="900">
@@ -26,12 +24,12 @@ Wuwa Tappo macOS 是鸣潮桌宠的社区移植版。用键盘、鼠标或手柄
 
 需要 **Apple Silicon Mac 和 macOS 13 或更新版本**。
 
-在 [GitHub Releases · v1.0.6](https://github.com/lliooly/wuwa-tappo-mac/releases/tag/v1.0.6) 选择安装包：
+在 [GitHub Releases](https://github.com/lliooly/wuwa-tappo-mac/releases/latest) 选择已发布版本。以下为 1.0.7 的本地构建文件名。
 
 | 版本 | 下载与用途 |
 | --- | --- |
-| 标准联网版 | [Wuwa-Tappo-mac-1.0.6-arm64.zip](https://github.com/lliooly/wuwa-tappo-mac/releases/download/v1.0.6/Wuwa-Tappo-mac-1.0.6-arm64.zip)，使用官方账号、真实背包及联机 |
-| 全解锁离线版 | [Wuwa-Tappo-mac-1.0.6-offline-full-atlas-arm64.zip](https://github.com/lliooly/wuwa-tappo-mac/releases/download/v1.0.6/Wuwa-Tappo-mac-1.0.6-offline-full-atlas-arm64.zip)，在本机自由使用归档的 929 项素材 |
+| 标准联网版 | `Wuwa-Tappo-mac-1.0.7-arm64.zip`，使用官方账号、真实背包及联机 |
+| 全解锁离线版 | `Wuwa-Tappo-mac-1.0.7-offline-full-atlas-arm64.zip`，在本机自由使用归档的 940 项素材 |
 
 解压后将 `Wuwa Tappo.app` 或 `Wuwa Tappo Offline.app` 拖进「应用程序」。两版可共存；离线版不连接官方账号，不改变线上解锁状态。[离线版说明](docs/离线全解锁版.md)。
 

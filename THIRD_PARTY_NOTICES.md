@@ -12,7 +12,7 @@
 
 ## 原版第三方清单
 
-原客户端携带的 [开源声明数据](recovered/wuwa-tappo-cn-1.0.6/frontend/assets/ossNoticeData-BO8f3UDL.js) 保留完整；应用的「开源声明」页面继续展示它。其中包含 Vue、Pinia、Vue Router、Vue I18n、Axios、Socket.IO、Tauri 等项目的声明与许可文本。
+原客户端携带的 [开源声明数据](recovered/wuwa-tappo-cn-1.0.7/frontend/assets/ossNoticeData-BO8f3UDL.js) 保留完整；应用的「开源声明」页面继续展示它。其中包含 Vue、Pinia、Vue Router、Vue I18n、Axios、Socket.IO、Tauri 等项目的声明与许可文本。
 
 这份清单描述原始 Windows 客户端的声明，包含 Rust、Windows 和构建工具条目，不能据此认为 macOS 适配仍使用其原生运行库。当前 macOS 宿主由 Swift 与系统框架构建，不使用 Cargo 或 npm 安装这些原生组件。依赖层次见 [开发指南](docs/开发指南.md)。
 

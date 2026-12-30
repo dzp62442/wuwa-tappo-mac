@@ -7,7 +7,7 @@ final class OriginalSessionStore {
     private let service: String
     private let account = "original-browser-session-v1"
     private var values: [String: [String: Any]]
-    private static let allowed = Set(["infoToken", "lastLoginTime", "lang"])
+    private static let allowed = Set(["infoToken", "lastLoginTime", "deviceSleeping", "lang"])
 
     init(service: String = (Bundle.main.bundleIdentifier ?? "io.lliooly.wuwa-tappo.mac") + ".session") {
         self.service = service

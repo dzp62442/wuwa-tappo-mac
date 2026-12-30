@@ -39,7 +39,7 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
         if (selectStyle.backgroundColor !== 'rgb(254, 210, 145)' || submitStyle.backgroundColor !== 'rgb(254, 210, 145)' ||
             selectStyle.borderTopLeftRadius !== '20px' || submitStyle.borderTopLeftRadius !== '20px' ||
             !submitStyle.filter.includes('grayscale(1)')) {
-          throw Error('Synthesis buttons differ from the official 1.0.6 stylesheet');
+          throw Error('Synthesis buttons differ from the official 1.0.7 stylesheet');
         }
         slots.push(count);
       }
@@ -48,7 +48,7 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
   }
   let roomInput, roomControls;
   if (key === 'room') {
-    const panelModule = await import('wuwa://app/assets/index-BCb7EsMS.js');
+    const panelModule = await import('wuwa://app/assets/index-Bf6bMMDu.js');
     if (!panelModule.default.setup.toString().includes('roomIdInput:a')) throw Error('Running panel module lacks the current local input echo patch');
     window.__ORIGINAL_DIAGNOSTICS__.roomTrace = [];
     const input = section.querySelector('input');
@@ -219,11 +219,11 @@ window.__ORIGINAL_AUDIT_MAIN__ = async function() {
   const originalRole = roles.find(item => item.asset_name.replace(/\.png$/, '') === snapshot.selectedRoleId);
   const otherRole = roles.find(item => item !== originalRole);
   assert(originalRole && otherRole, 'Initial stock requires two original role choices');
-  const api = await import('wuwa://app/assets/index-xsA2MGQ8.js');
+  const api = await import('wuwa://app/assets/index-BgjmWemv.js');
   let restoreRole = false;
   const selectRole = async item => {
     const role = item.asset_name.replace(/\.png$/, '');
-    await api.dj('cat-panel-action', {type:'select-appearance', item});
+    await api.dB('cat-panel-action', {type:'select-appearance', item});
     const started = performance.now();
     while (performance.now()-started < 3000) {
       const head = document.querySelector('.cat-stack__face'), body = document.querySelector('.cat-stack__base');
@@ -282,8 +282,8 @@ window.__ORIGINAL_AUDIT_BUSINESS__ = async function() {
     for (let n=0; n<60; n++) { if (condition()) return; await wait(50); }
     throw Error(message);
   };
-  const api = await import('wuwa://app/assets/index-xsA2MGQ8.js');
-  const action = value => api.dj('cat-panel-action', value);
+  const api = await import('wuwa://app/assets/index-BgjmWemv.js');
+  const action = value => api.dB('cat-panel-action', value);
   document.querySelector('.tab-btn__icon--bag').closest('button').click();
   await until(() => state()?.activeTab === 'bag', 'Bag snapshot did not synchronize');
   assert(!state().isLoggedIn, 'Business audit requires original unauthenticated state');
@@ -341,8 +341,8 @@ window.__ORIGINAL_AUDIT_BUSINESS__ = async function() {
 
 window.__ORIGINAL_AUDIT_EMOTE__ = async function() {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const api = await import('wuwa://app/assets/index-xsA2MGQ8.js');
-  await api.dj('cat-panel-action', {type:'emote-preview-active', active:true});
+  const api = await import('wuwa://app/assets/index-BgjmWemv.js');
+  await api.dB('cat-panel-action', {type:'emote-preview-active', active:true});
   try {
     for (let n=0; n<40 && !document.querySelector('.emotion-dot'); n++) await wait(50);
     const buttons = [...document.querySelectorAll('.emotion-dot')];
@@ -357,5 +357,5 @@ window.__ORIGINAL_AUDIT_EMOTE__ = async function() {
     await wait(1000);
     if (document.querySelector('.local-emotion-bubble')) throw Error('Original emote bubble was not removed after animation');
     return {fanButtons:buttons.length, bubbleImageLoaded:true, floatAnimation:true, animationCleanup:true};
-  } finally { await api.dj('cat-panel-action', {type:'emote-preview-active', active:false}); }
+  } finally { await api.dB('cat-panel-action', {type:'emote-preview-active', active:false}); }
 };

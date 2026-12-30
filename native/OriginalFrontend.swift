@@ -59,6 +59,38 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     private var resetInProgress = false
     private var mainHitRects: [[String: Any]] = []
     private var panelOpen = false
+    private var petSleeping = false
+    private var loginDevices: [String: Any]?
+    private var latestAppVersion: String?
+
+    // App-scoped random identity. Do not send the Mac's hostname or hardware identifiers.
+    private func loginDevice() -> [String: String] {
+        let key = "loginDeviceID"
+        let defaults = UserDefaults.standard
+        let id = defaults.string(forKey: key) ?? UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        defaults.set(id, forKey: key)
+        return ["device_id": id, "device_name": "Mac-" + String(id.prefix(6))]
+    }
+
+    private func publishLatestVersion(_ version: String) {
+        latestAppVersion = version
+        emit("cat-latest-app-version", version)
+    }
+
+    private func showDevices(_ snapshot: [String: Any]) {
+        loginDevices = snapshot
+        let devicesWindow = create(label: "login-devices", route: "/login-devices")
+        devicesWindow.center()
+        devicesWindow.makeKeyAndOrderFront(nil)
+        emit("login-devices-changed", target: "login-devices")
+    }
+
+    private func closeDevices() {
+        loginDevices = nil
+        windows["login-devices"]?.orderOut(nil)
+        emit("login-devices-changed", target: "login-devices")
+    }
+
     private var deferredPanelTab: String?
     private var resizeMonitor: Any?
     private var mouseDownMonitor: Any?
@@ -173,7 +205,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     private func updatePointerTimer() {
         pointerTimer?.invalidate()
         pointerTimer = nil
-        guard pointerMonitoring else {
+        guard pointerMonitoring || petSleeping else {
             windows["main"]?.ignoresMouseEvents = true
             return
         }
@@ -194,7 +226,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         }
     }
 
-    @discardableResult func create(label: String, route: String) -> NSWindow {
+    @discardableResult func create(label: String, route: String, showLoginOnly: Bool = false) -> NSWindow {
         if let existing = windows[label] { return existing }
         let config = WKWebViewConfiguration()
         if let rules = networkRules { config.userContentController.add(rules) }
@@ -207,7 +239,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         let initialSession = online ? sessionStore.snapshot() : [:]
         let sessionJSON = String(data: try! JSONSerialization.data(withJSONObject: initialSession), encoding: .utf8)!
         let nativeSocket = !CommandLine.arguments.contains("--browser-socket")
-        let bootstrap = "window.__MACOS_ONLINE__=\(online ? "true" : "false");window.__MACOS_FULL_ATLAS__=\(fullAtlas ? "true" : "false");window.__MACOS_NATIVE_SOCKET__=\(nativeSocket ? "true" : "false");window.__MACOS_INITIAL_SESSION__=\(sessionJSON);"
+        let bootstrap = "window.__MACOS_SHOW_LOGIN_ONLY__=\(showLoginOnly);window.__MACOS_ONLINE__=\(online ? "true" : "false");window.__MACOS_FULL_ATLAS__=\(fullAtlas ? "true" : "false");window.__MACOS_NATIVE_SOCKET__=\(nativeSocket ? "true" : "false");window.__MACOS_INITIAL_SESSION__=\(sessionJSON);"
         let gameModeJSON = String(decoding: try! JSONSerialization.data(withJSONObject: systemGameModeState), as: UTF8.self)
         let gameModeBootstrap = "window.__MACOS_SYSTEM_GAME_MODE__=\(gameModeJSON);"
         config.userContentController.addUserScript(WKUserScript(source: bootstrap + gameModeBootstrap, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -227,7 +259,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         view.setValue(false, forKey: "drawsBackground")
         view.navigationDelegate = self
         let screen = NSScreen.main?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let size = label == "main" ? screen.size : (label == "login" ? NSSize(width: 500, height: 378) : NSSize(width: 1100, height: 756))
+        let size = label == "main" ? screen.size : (["login", "login-devices"].contains(label) ? NSSize(width: 500, height: 378) : NSSize(width: 1100, height: 756))
         let rect = NSRect(origin: label == "main" ? screen.origin : .zero, size: size)
         let window: NSWindow
         if label == "main" {
@@ -256,7 +288,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     }
 
     func showPanel(tab: String = "bag") {
-        if fullAtlas && ["room", "exchange"].contains(tab) { return }
+        if petSleeping || (fullAtlas && ["room", "exchange"].contains(tab)) { return }
         panelOpen = true
         let window = create(label: "panel", route: "/panel?tab=\(tab)")
         let visible = NSScreen.main?.visibleFrame ?? window.frame
@@ -269,6 +301,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     }
 
     func openPanelFromMain(tab: String = "bag", attempt: Int = 0) {
+        guard !petSleeping else { return }
         if panelOpen { showPanel(tab: tab); return }
         guard views["main"] != nil else { deferredPanelTab = tab; return }
         views["main"]?.evaluateJavaScript("(()=>{const button=document.querySelector('.settings-btn');if(!button)return false;button.click();return true})()") { [weak self] value, error in
@@ -282,7 +315,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     }
 
     func emit(_ event: String, _ payload: Any = NSNull(), target: String? = nil) {
-        if maintenanceActive && ["key-press", "key-release", "mouse-button", "global-clap-mouse", "gamepad-button-press"].contains(event) { return }
+        if (maintenanceActive || petSleeping) && ["key-press", "key-release", "mouse-button", "global-clap-mouse", "gamepad-button-press"].contains(event) { return }
         for (label, view) in views where target == nil || target == label {
             view.callAsyncJavaScript("window.__ORIGINAL_RECEIVE__(event, payload)", arguments: ["event": event, "payload": payload],
                                      in: nil, in: .page, completionHandler: nil)
@@ -347,6 +380,13 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         }
         guard let body = message.body as? [String: Any], let label = body["label"] as? String,
               let command = body["command"] as? String else { replyHandler(nil, "Invalid platform request"); return }
+        if ["get_login_device", "open_login_devices_window", "get_login_devices_snapshot", "close_login_devices_window",
+            "set_main_pet_sleeping", "restart_desktop_app", "get_latest_app_version", "set_latest_app_version"].contains(command) {
+            guard message.frameInfo.isMainFrame, message.webView === views[label],
+                  message.frameInfo.request.url?.scheme == "wuwa" else {
+                replyHandler(nil, "Invalid local window"); return
+            }
+        }
         if ["get_macos_game_mode", "set_follow_macos_game_mode", "set_macos_effective_game_mode"].contains(command) {
             guard message.frameInfo.isMainFrame, let view = views[label], message.webView === view else {
                 replyHandler(nil, "Invalid Game Mode request"); return
@@ -363,9 +403,11 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
                 }
                 do {
                     if let update = try await ReleaseUpdate.check(currentVersion: currentVersion) {
+                        publishLatestVersion(update.version)
                         presentRelease(update)
                         replyHandler(["kind": "available", "version": update.version], nil)
                     } else {
+                        publishLatestVersion(currentVersion)
                         replyHandler(["kind": "none", "currentVersion": currentVersion], nil)
                     }
                 } catch {
@@ -470,6 +512,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         if command == "plugin:event|emit" || command == "plugin:event|emit_to" {
             let event = args["event"] as? String ?? ""
             let payload = args["payload"] ?? null
+            if event == "cat-auth-logout", loginDevices != nil { closeDevices() }
             if event == "cat-panel-state" { lastSnapshot = payload as? [String: Any] }
             let target = (args["target"] as? [String: Any])?["label"] as? String
             emit(event, payload, target: target)
@@ -549,6 +592,42 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         case "plugin:window|set_focusable", "plugin:window|set_decorations",
              "plugin:window|set_skip_taskbar", "plugin:window|set_shadow", "plugin:window|set_ignore_cursor_events",
              "plugin:window|set_min_size", "plugin:window|set_max_size", "plugin:window|set_resizable": return null
+        case "get_login_device":
+            guard online else { return null }
+            return loginDevice()
+        case "open_login_devices_window":
+            guard online, ["login", "main", "panel"].contains(caller),
+                  let snapshot = args["payload"] as? [String: Any],
+                  let devices = snapshot["devices"] as? [[String: Any]], !devices.isEmpty else {
+                throw CocoaError(.fileReadNoPermission)
+            }
+            showDevices(snapshot)
+            return null
+        case "get_login_devices_snapshot":
+            guard caller == "login-devices", let snapshot = loginDevices else { return null }
+            return snapshot
+        case "close_login_devices_window":
+            guard caller == "login-devices" else { throw CocoaError(.fileReadNoPermission) }
+            closeDevices(); return null
+        case "set_main_pet_sleeping":
+            guard caller == "main", let sleeping = args["sleeping"] as? Bool else { throw CocoaError(.coderInvalidValue) }
+            guard !fullAtlas, petSleeping != sleeping else { return null }
+            petSleeping = sleeping
+            resetInput()
+            updatePointerTimer()
+            if sleeping {
+                windows["panel"]?.orderOut(nil)
+                panelOpen = false
+                emit("cat-panel-window-closed", target: "main")
+                if loginDevices != nil { closeDevices() }
+            }
+            return null
+        case "should_close_panel_on_toggle": return windows["panel"]?.isVisible == true
+        case "get_latest_app_version": return latestAppVersion as Any? ?? null
+        case "set_latest_app_version":
+            guard let version = args["version"] as? String else { return false }
+            publishLatestVersion(version)
+            return true
         case "open_panel_window":
             let payload = args["payload"] as? [String: Any] ?? [:]
             showPanel(tab: payload["tab"] as? String ?? "bag"); return null
@@ -572,8 +651,10 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         case "close_oss_notice_window": windows["oss-notice"]?.orderOut(nil); return null
         case "open_login_window":
             if fullAtlas { return null }
-            create(label: "login", route: "/login").makeKeyAndOrderFront(nil)
-            emit("login-modal-open", ["intent": args["intent"] as? String ?? "login"], target: "login")
+            let intent = args["intent"] as? String ?? "login"
+            let existing = windows["login"] != nil
+            create(label: "login", route: "/login", showLoginOnly: intent == "show").makeKeyAndOrderFront(nil)
+            if existing { emit("login-modal-open", ["intent": intent], target: "login") }
             return null
         case "resize_login_window_to_content":
             guard let payload = args["payload"] as? [String: Any],
@@ -735,7 +816,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
             guard let value = args["url"] as? String, let url = externalURL(value) else { throw CocoaError(.fileReadNoPermission) }
             guard NSWorkspace.shared.open(url) else { throw CocoaError(.fileReadUnknown) }
             return null
-        case "plugin:process|restart":
+        case "plugin:process|restart", "restart_desktop_app":
             let process = Process(); process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
             process.arguments = ["-n", Bundle.main.bundlePath, "--args", "--original-ui"]
             try process.run(); onExit?(); return null
@@ -798,7 +879,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     }
 
     func key(_ code: Int, down: Bool, flags rawFlags: UInt64 = 0, repeated: Bool = false) {
-        guard !maintenanceActive else { return }
+        guard !maintenanceActive, !petSleeping else { return }
         emit(down ? "key-press" : "key-release", String(code), target: "main")
         if down && !repeated && !shortcutCapture {
             let cg = CGEventFlags(rawValue: rawFlags)
@@ -811,7 +892,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         }
     }
     func mouse(button: String, down: Bool, location: CGPoint? = nil) {
-        guard !maintenanceActive else { return }
+        guard !maintenanceActive, !petSleeping else { return }
         if button == "left" {
             if down, let panel = windows["panel"], panel.isVisible {
                 let point = location.map { NSPoint(x: $0.x, y: (NSScreen.screens.first?.frame.maxY ?? 0)-$0.y) } ?? NSEvent.mouseLocation
@@ -931,7 +1012,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
 
     func requestQuit(onFailure: ((Error) -> Void)? = nil) {
         guard let view = views["main"] else { onFailure?(CocoaError(.coderInvalidValue)); return }
-        view.callAsyncJavaScript("const m=await import('wuwa://app/assets/quitApp-CulLCdGV.js');await m.quitApp();", arguments: [:], in: nil, in: .page) { result in
+        view.callAsyncJavaScript("const m=await import('wuwa://app/assets/quitApp-CPFF8ZhU.js');await m.quitApp();", arguments: [:], in: nil, in: .page) { result in
             if case .failure(let error) = result { onFailure?(error) }
         }
     }
@@ -1255,8 +1336,8 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
                 ["native": 79, "code": "F18", "key": "F18"], ["native": 80, "code": "F19", "key": "F19"],
                 ["native": 90, "code": "F20", "key": "F20"]]
             let recorded = try await script("""
-                const m = await import('wuwa://app/assets/index-xsA2MGQ8.js');
-                return samples.map(s => m.cf(new KeyboardEvent('keydown',{code:s.code,key:s.key,ctrlKey:true})).key);
+                const m = await import('wuwa://app/assets/index-BgjmWemv.js');
+                return samples.map(s => m.cv(new KeyboardEvent('keydown',{code:s.code,key:s.key,ctrlKey:true})).key);
                 """, arguments: ["samples": samples]) as? [Int] ?? []
             try require(recorded == samples.map { virtualKey($0["native"] as! Int) }, "Native shortcuts differ from the original key recorder")
             keySamples = samples.count
@@ -1302,6 +1383,51 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
             try require(externalURL("mailto:mc_support@kurogames.com")?.scheme == "mailto", "Support email rejected")
             try require(externalURL("file:///tmp/private") == nil && externalURL("javascript:alert(1)") == nil, "Non-web URL accepted")
             verified.append("external URL resolution (no browser launched)")
+            if !online && !fullAtlas {
+                // Exercise the official device route with local display data only.
+                for name in ["Fixture Mac A", "Fixture Mac B"] {
+                    showDevices(["devices": [["deviceId": "local", "name": name, "lastActiveAt": 0]],
+                                 "pendingDeviceId": "local", "count": 1, "limit": 3])
+                    guard let deviceView = views["login-devices"] else { throw CocoaError(.coderInvalidValue) }
+                    for _ in 0..<20 {
+                        try await settle()
+                        if let text = try? await deviceView.evaluateJavaScript("document.body.innerText") as? String,
+                           text.contains(name) { break }
+                    }
+                    let content = try await deviceView.evaluateJavaScript("document.body.innerText") as? String
+                    try require(content?.contains(name) == true, "Device window did not refresh")
+                    try require(try invoke("get_login_devices_snapshot", [:], "panel") is NSNull, "Device list escaped its window")
+                    let _: Any = try await withCheckedThrowingContinuation { continuation in
+                        deviceView.callAsyncJavaScript("await window.__TAURI_INTERNALS__.invoke('close_login_devices_window'); return true",
+                                                       arguments: [:], in: nil, in: .page) { continuation.resume(with: $0) }
+                    }
+                    try require(loginDevices == nil && windows["login-devices"]?.isVisible == false, "Device window retained its snapshot")
+                }
+                // Offline-only fixture, held in the isolated main page and never persisted.
+                _ = try await script("""
+                    const expires = Date.now() + 60000;
+                    window.__MACOS_SESSION__.receive({infoToken:{value:'fixture',expires},deviceSleeping:{value:'1',expires}});
+                    window.dispatchEvent(new Event('cat-device-sleep'));
+                    """)
+                try await settle()
+                try require(petSleeping && !panelOpen, "Native sleep state missing")
+                let sleeping = try await script("""
+                    const dock = document.querySelector('.pet-dock--sleeping');
+                    const marks = [...dock.querySelectorAll('.pet-sleep-z img')];
+                    return marks.length === 3 && marks.every(img => img.naturalWidth === 30 && img.naturalHeight === 26)
+                      && getComputedStyle(dock.querySelector('.cat-stack>.cat')).filter === 'grayscale(1)'
+                      && !!dock.querySelector('.pet-sleep-activate:not(:disabled)');
+                    """)
+                try require(sleeping as? Bool == true, "Missing sleep animation, grayscale or activation button")
+                _ = try await script("window.__MACOS_SESSION__.receive({}); window.dispatchEvent(new Event('cat-auth-logout'));")
+                try await settle()
+                try require(!petSleeping, "Sleep state persisted after local logout")
+                verified.append("isolated sleep rendering, native state and logout recovery")
+                openPanelFromMain(tab: "bag")
+                try await settle()
+                try require(panelOpen, "Panel failed to reopen after sleep")
+                verified.append("device list rendering, isolation, close and reopen with local fixtures")
+            }
         } catch {
             _ = try? await script("window.__WUWA_ORIGINAL__.persistDesktopCatSettings(settings);window.__WUWA_ORIGINAL__.globalStore.setLocalClickCount(count)", arguments: ["settings": before, "count": count])
             _ = try? invoke("set_app_shortcuts", ["config": originalShortcuts], "main")
@@ -1499,10 +1625,10 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
             do {
                 let result: Any = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Any, Error>) in
                     view.callAsyncJavaScript("""
-                const api = await import('wuwa://app/assets/index-xsA2MGQ8.js');
+                const api = await import('wuwa://app/assets/index-BgjmWemv.js');
                 const store = window.__WUWA_ORIGINAL__?.globalStore;
                 const sdk = typeof KrSDK !== 'undefined' ? KrSDK : null;
-                return {gameMode: window.__WUWA_ORIGINAL__?.loadDesktopCatSettings().gameMode, network: api.Y.value.status, loggedIn: !!store?.isLoggedIn,
+                return {gameMode: window.__WUWA_ORIGINAL__?.loadDesktopCatSettings().gameMode, network: api._.value.status, loggedIn: !!store?.isLoggedIn,
                   pendingClicks: store?.localClickCount || 0,
                   confirmedClicks: store?.serverClickTotal || 0,
                   consumedClicks: store?.serverClickConsume || 0,

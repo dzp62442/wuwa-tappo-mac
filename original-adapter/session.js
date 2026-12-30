@@ -3,7 +3,7 @@
   delete window.__MACOS_INITIAL_SESSION__;
   let pending = Promise.resolve();
   let failure;
-  const valid = new Set(['infoToken', 'lastLoginTime', 'lang']);
+  const valid = new Set(['infoToken', 'lastLoginTime', 'deviceSleeping', 'lang']);
   window.__MACOS_SESSION__ = {
     get(name) {
       const entry = values[name];
