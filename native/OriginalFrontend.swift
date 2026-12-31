@@ -18,6 +18,11 @@ private final class OriginalWindow: NSWindow {
     override var canBecomeMain: Bool { interactive }
 }
 
+private final class AuditPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+
 private final class OriginalPetPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
@@ -74,6 +79,9 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     private var petSleeping = false
     private var loginDevices: [String: Any]?
     private var latestAppVersion: String?
+    private var updateTask: Task<Void, Never>?
+    private var pendingInstallation: ReleaseUpdate.Installation?
+    private var updatePage: URL?
 
     // App-scoped random identity. Do not send the Mac's hostname or hardware identifiers.
     private func loginDevice() -> [String: String] {
@@ -126,6 +134,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     private var shortcuts = OriginalFrontend.defaultShortcuts
     private let clickStore = OriginalClickStore()
     private lazy var sessionStore = OriginalSessionStore()
+    private lazy var deviceMigration = DeviceMigration(restored: sessionStore.snapshot()["infoToken"] != nil)
     private let networkMonitor = NWPathMonitor()
     private var onlineReportTimer: Timer?
     private var networkRules: WKContentRuleList?
@@ -256,7 +265,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         let initialSession = online ? sessionStore.snapshot() : [:]
         let sessionJSON = String(data: try! JSONSerialization.data(withJSONObject: initialSession), encoding: .utf8)!
         let nativeSocket = !CommandLine.arguments.contains("--browser-socket")
-        let bootstrap = "window.__MACOS_SHOW_LOGIN_ONLY__=\(showLoginOnly);window.__MACOS_ONLINE__=\(online ? "true" : "false");window.__MACOS_FULL_ATLAS__=\(fullAtlas ? "true" : "false");window.__MACOS_NATIVE_SOCKET__=\(nativeSocket ? "true" : "false");window.__MACOS_INITIAL_SESSION__=\(sessionJSON);"
+        let bootstrap = "window.__MACOS_RESTORE_DEVICE__=\(online && deviceMigration.eligible);window.__MACOS_SHOW_LOGIN_ONLY__=\(showLoginOnly);window.__MACOS_ONLINE__=\(online ? "true" : "false");window.__MACOS_FULL_ATLAS__=\(fullAtlas ? "true" : "false");window.__MACOS_NATIVE_SOCKET__=\(nativeSocket ? "true" : "false");window.__MACOS_INITIAL_SESSION__=\(sessionJSON);"
         let gameModeJSON = String(decoding: try! JSONSerialization.data(withJSONObject: systemGameModeState), as: UTF8.self)
         let gameModeBootstrap = "window.__MACOS_SYSTEM_GAME_MODE__=\(gameModeJSON);"
         config.userContentController.addUserScript(WKUserScript(source: bootstrap + gameModeBootstrap, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -279,9 +288,15 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         let size = label == "main" ? screen.size : (["login", "login-devices"].contains(label) ? NSSize(width: 500, height: 378) : NSSize(width: 1100, height: 756))
         let rect = NSRect(origin: label == "main" ? screen.origin : .zero, size: size)
         let window: NSWindow
+        let audit = CommandLine.arguments.contains("--original-audit") || CommandLine.arguments.contains("--offline-atlas-check")
         if label == "main" {
             let panel = OriginalPetPanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             panel.isFloatingPanel = true; panel.becomesKeyOnlyIfNeeded = true
+            window = panel
+        } else if audit {
+            // Keep validation WebViews visible in the current Space without activating another desktop.
+            let panel = AuditPanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            panel.isFloatingPanel = true
             window = panel
         } else {
             let auxiliary = OriginalWindow(contentRect: rect, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -294,7 +309,8 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         window.backgroundColor = .clear; window.isOpaque = false
         window.hasShadow = label != "main"; window.isReleasedWhenClosed = false
         window.level = label == "main" ? .floating : NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
-        window.collectionBehavior = label == "main" ? [.canJoinAllSpaces, .fullScreenAuxiliary] : [.fullScreenAuxiliary]
+        window.collectionBehavior = label == "main" || audit ? [.canJoinAllSpaces, .fullScreenAuxiliary] : [.fullScreenAuxiliary]
+        if audit { window.collectionBehavior.insert(.canJoinAllApplications) }
         window.ignoresMouseEvents = label == "main" || label == "toast"
         window.contentView = view
         windows[label] = window; views[label] = view
@@ -386,8 +402,10 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
                   let name = body["name"] as? String, let value = body["value"] as? String,
                   let days = body["days"] as? Double else { replyHandler(nil, "Invalid session request"); return }
             do {
+                let previous = sessionStore.snapshot()["infoToken"]?["value"] as? String
                 try sessionStore.set(name: name, value: value, days: days, expiresAt: body["expiresAt"] as? Double)
                 let snapshot = sessionStore.snapshot()
+                if name == "infoToken", previous != (snapshot["infoToken"]?["value"] as? String) { deviceMigration.reset() }
                 for view in views.values where view !== message.webView {
                     view.callAsyncJavaScript("window.__MACOS_SESSION__.receive(snapshot)", arguments: ["snapshot": snapshot], in: nil, in: .page, completionHandler: nil)
                 }
@@ -397,7 +415,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         }
         guard let body = message.body as? [String: Any], let label = body["label"] as? String,
               let command = body["command"] as? String else { replyHandler(nil, "Invalid platform request"); return }
-        if ["get_login_device", "open_login_devices_window", "get_login_devices_snapshot", "close_login_devices_window",
+        if ["begin_device_migration", "finish_device_migration", "get_login_device", "open_login_devices_window", "get_login_devices_snapshot", "close_login_devices_window",
             "set_main_pet_sleeping", "restart_desktop_app", "get_latest_app_version", "set_latest_app_version"].contains(command) {
             guard message.frameInfo.isMainFrame, message.webView === views[label],
                   message.frameInfo.request.url?.scheme == "wuwa" else {
@@ -413,18 +431,20 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
             guard message.frameInfo.isMainFrame, message.webView === views["panel"] else {
                 replyHandler(nil, "Invalid update request"); return
             }
-            guard online else { replyHandler(["kind": "disabled"], nil); return }
+            guard online, !fullAtlas, updateTask == nil, pendingInstallation == nil else { replyHandler(["kind": "disabled"], nil); return }
             Task { @MainActor in
-                guard let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String else {
+                guard let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+                      let build = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") else {
                     replyHandler(["kind": "error"], nil); return
                 }
                 do {
-                    if let update = try await ReleaseUpdate.check(currentVersion: currentVersion) {
-                        publishLatestVersion(update.version)
-                        presentRelease(update)
+                    if let update = try await ReleaseUpdate.check(currentVersion: currentVersion, currentBuild: build) {
+                        publishLatestVersion("\(update.version) · build \(update.build)")
+                        presentRelease(update, version: currentVersion, build: build)
                         replyHandler(["kind": "available", "version": update.version], nil)
                     } else {
-                        publishLatestVersion(currentVersion)
+                        latestAppVersion = nil
+                        emit("cat-latest-app-version", NSNull())
                         replyHandler(["kind": "none", "currentVersion": currentVersion], nil)
                     }
                 } catch {
@@ -461,7 +481,7 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         resetInProgress = true
         do {
             try clickStore.preserveForReset(args) {
-                if online { try sessionStore.clear() }
+                if online { try sessionStore.clear(); deviceMigration.reset() }
             }
         } catch {
             resetInProgress = false
@@ -499,17 +519,90 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
     }
 
     @MainActor
-    private func presentRelease(_ update: ReleaseUpdate.Available) {
-        guard let panel = windows["panel"], panel.isVisible, panel.attachedSheet == nil else { return }
+    private func presentRelease(_ update: ReleaseUpdate.Available, version: String, build: Int) {
+        guard let panel = windows["panel"], panel.isVisible, panel.attachedSheet == nil, updateTask == nil else { return }
         let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
         let alert = NSAlert()
-        alert.messageText = chinese ? "发现新版本 v\(update.version)" : "Version v\(update.version) is available"
-        alert.informativeText = chinese ? "前往 GitHub 下载 macOS 安装包。" : "Download the macOS package from GitHub."
-        alert.addButton(withTitle: chinese ? "打开发布页" : "Open Release")
-        alert.addButton(withTitle: chinese ? "稍后" : "Later")
-        alert.beginSheetModal(for: panel) { response in
-            if response == .alertFirstButtonReturn { NSWorkspace.shared.open(update.page) }
+        let label = "v\(update.version) · build \(update.build)"
+        let size = ByteCountFormatter.string(fromByteCount: Int64(update.package.size), countStyle: .file)
+        alert.messageText = chinese ? "发现新版本 \(label)" : "Update available · \(label)"
+        alert.informativeText = chinese ? "下载标准版（\(size)）并校验。完成后会保存当前状态、替换应用并自动重启。" : "Download and verify the standard edition (\(size)), save your state, replace the app and restart."
+        alert.addButton(withTitle: chinese ? "下载并安装" : "Download and Install")
+        alert.addButton(withTitle: chinese ? "稍后" : "Later").keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: chinese ? "查看发布页" : "View Release")
+        alert.beginSheetModal(for: panel) { [weak self] response in
+            if response == .alertThirdButtonReturn { NSWorkspace.shared.open(update.page) }
+            guard response == .alertFirstButtonReturn, let self, self.updateTask == nil else { return }
+            self.updatePage = update.page
+            let progress = NSAlert()
+            progress.messageText = chinese ? "正在下载并校验 \(label)" : "Downloading and verifying \(label)"
+            progress.informativeText = chinese ? "标准版 · \(size)" : "Standard edition · \(size)"
+            let bar = NSProgressIndicator(frame: NSRect(x: 0, y: 0, width: 275, height: 16))
+            bar.isIndeterminate = true
+            bar.startAnimation(nil)
+            progress.accessoryView = bar
+            progress.addButton(withTitle: chinese ? "取消" : "Cancel").keyEquivalent = "\u{1b}"
+            progress.beginSheetModal(for: panel) { [weak self] result in
+                if result == .alertFirstButtonReturn { self?.updateTask?.cancel() }
+            }
+            self.updateTask = Task { @MainActor in
+                defer {
+                    self.updateTask = nil
+                    if progress.window.sheetParent != nil { panel.endSheet(progress.window, returnCode: .stop) }
+                }
+                do {
+                    let staged = try await ReleaseUpdate.prepare(update, destination: Bundle.main.bundleURL, version: version, build: build) { percent in
+                        bar.isIndeterminate = false
+                        bar.doubleValue = Double(percent)
+                        progress.informativeText = percent == 100 ? (chinese ? "正在校验并解压…" : "Verifying and extracting…") : "\(percent)% · \(size)"
+                    }
+                    try Task.checkCancellation()
+                    guard progress.window.sheetParent != nil else { return }
+                    self.pendingInstallation = staged
+                    panel.endSheet(progress.window, returnCode: .stop)
+                    NSApp.terminate(nil)
+                } catch {
+                    if Task.isCancelled { return }
+                    panel.endSheet(progress.window, returnCode: .stop)
+                    self.updateFailed(error)
+                }
+            }
         }
+    }
+
+    func cancelPendingInstallation() { pendingInstallation = nil }
+
+    func installAfterSaving() throws {
+        guard let staged = pendingInstallation else { return }
+        defer { pendingInstallation = nil }
+        try staged.install { app in
+            let open = Process()
+            open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+            open.arguments = ["-n", app.path]
+            try open.run()
+            open.waitUntilExit()
+            guard open.terminationStatus == 0 else { throw ReleaseUpdate.CheckError.replacementFailed }
+        }
+    }
+
+    func updateFailed(_ error: Error) {
+        let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
+        let alert = NSAlert()
+        alert.messageText = chinese ? "未能完成更新" : "Update failed"
+        switch error {
+        case ReleaseUpdate.CheckError.checksum, ReleaseUpdate.CheckError.invalidApplication:
+            alert.informativeText = chinese ? "安装包或应用签名校验失败，已停止安装。" : "Package or code signature verification failed."
+        case ReleaseUpdate.CheckError.replacementFailed:
+            alert.informativeText = chinese ? "无法替换或启动应用。请确认应用目录可写，或从发布页手动安装。" : "Could not replace or launch the app. Check folder permissions or install manually."
+        case ReleaseUpdate.CheckError.rollbackFailed:
+            alert.informativeText = chinese ? "无法恢复旧版，请从发布页重新安装。" : "Could not restore the previous version. Please reinstall manually."
+        case ReleaseUpdate.CheckError.unexpectedResponse:
+            alert.informativeText = chinese ? "下载未完成，请稍后重试。" : "The download was incomplete. Please try again."
+        default: alert.informativeText = error.localizedDescription
+        }
+        alert.addButton(withTitle: chinese ? "关闭" : "Close")
+        alert.addButton(withTitle: chinese ? "查看发布页" : "View Release")
+        if alert.runModal() == .alertSecondButtonReturn, let updatePage { NSWorkspace.shared.open(updatePage) }
     }
 
     private func invoke(_ command: String, _ args: [String: Any], _ caller: String) throws -> Any {
@@ -613,6 +706,14 @@ final class OriginalFrontend: NSObject, WKScriptMessageHandlerWithReply, WKScrip
         case "plugin:window|set_focusable", "plugin:window|set_decorations",
              "plugin:window|set_skip_taskbar", "plugin:window|set_shadow", "plugin:window|set_ignore_cursor_events",
              "plugin:window|set_min_size", "plugin:window|set_max_size", "plugin:window|set_resizable": return null
+        case "begin_device_migration":
+            guard online, !resetInProgress, !petSleeping, ["main", "panel"].contains(caller),
+                  sessionStore.snapshot()["infoToken"] != nil else { return false }
+            return deviceMigration.begin(caller)
+        case "finish_device_migration":
+            guard online, ["main", "panel"].contains(caller) else { return null }
+            deviceMigration.finish(caller, success: args["success"] as? Bool == true)
+            return null
         case "get_login_device":
             guard online else { return null }
             return loginDevice()

@@ -15,5 +15,5 @@
     "check:format": "python3 scripts/check-style.py",
     "check": "npm run check:format && python3 scripts/check-repository.py && python3 -m unittest discover -s tests -p \"test_*.py\""
   },
-  "macosBuild": 22
+  "macosBuild": 23
 }

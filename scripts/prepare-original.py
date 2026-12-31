@@ -129,6 +129,99 @@ def prepare(resources):
             }
             startMacFrontend();export{''',
             'Expose actual original router/store for integration verification')
+    replace('if(!e||!isApiSuccess(Number(s.code))||o?.active_device_id!=="legacy"||getCookie("infoToken")!==e)return s;',
+            """if(!e||s.code==null||!isApiSuccess(Number(s.code))||!o||getCookie("infoToken")!==e)return s;
+            if(o.active_device_id!=="legacy"){
+                if(window.__ORIGINAL_NATIVE_LABEL__==="main"&&window.__MACOS_RESTORE_DEVICE__&&!restoreChecked){
+                    restoreChecked=true;
+                    try{
+                        const active=await restoreMacDevice(e,o);
+                        if(active&&getCookie("infoToken")===e)o.active_device_id=active;
+                    }catch{writeLog("warn","[DEVICES] stage=restore")}
+                }
+                return s;
+            }""", 'Check restored Mac sessions missing the explicit legacy marker once at startup')
+    replace('const pendingDeviceUpdates=new Map;', """const pendingDeviceUpdates=new Map;
+        let restoreChecked=false;
+        function noActiveDevice(data){
+            return data&&typeof data==="object"&&!Array.isArray(data)&&
+                (data.active_device_id==null||data.active_device_id===""||data.active_device_id==="legacy")&&
+                (data.device_id==null||data.device_id===""||data.device_id==="legacy")&&
+                data.is_active!==0&&data.is_active!==false&&data.is_active!=="0";
+        }
+        function emptyDeviceList(data){
+            return noActiveDevice(data)&&Array.isArray(data.devices)&&data.devices.length===0&&
+                (data.count==null||data.count===0)&&!data.pending_device_id;
+        }
+        async function restoreMacDevice(session,profile,list){
+            const current=()=>session&&getCookie("infoToken")===session&&!isDeviceSessionSleeping();
+            if(!window.__MACOS_ONLINE__||!window.__MACOS_RESTORE_DEVICE__||!current()||
+                (profile!==undefined&&!noActiveDevice(profile))||pendingDeviceUpdates.has(session))return;
+            if(!await invoke("begin_device_migration"))return;
+            let success=false;
+            try{
+                if(!current())return;
+                const options={expectedInfoToken:session};
+                if(profile===undefined){
+                    const info=await jsonpClient.get("api/frontend/user/me",{},options);
+                    if(!current()||info.code==null||!isApiSuccess(Number(info.code))||!noActiveDevice(info.data??info.result))return;
+                }
+                if(list===undefined){
+                    const result=await jsonpClient.get("api/frontend/user/devices",undefined,options);
+                    if(!current()||result.code==null||!isApiSuccess(Number(result.code)))return;
+                    list=result.data??result.result;
+                }
+                if(!emptyDeviceList(list)||!current()||pendingDeviceUpdates.has(session))return;
+                const task=migrateLegacyDevice(session).finally(()=>pendingDeviceUpdates.delete(session));
+                pendingDeviceUpdates.set(session,task);
+                const active=await task;
+                if(!current()||!active||active==="legacy")return;
+                success=true;
+                return active;
+            }finally{
+                await invoke("finish_device_migration",{success});
+            }
+        }""", 'Only register a restored session after confirming an empty list and no active device')
+    replace('function getDeviceList(e){const t={expectedInfoToken:e};return jsonpClient.get("api/frontend/user/devices",void 0,t)}',
+            """async function getDeviceList(session,retry=true){
+                let response;
+                try{
+                    response=await jsonpClient.get("api/frontend/user/devices",undefined,{expectedInfoToken:session});
+                }catch(error){
+                    writeLog("warn",`[DEVICES] stage=request status=${parseHttpStatus(error)??0} code=${parseApiErrorCode(error)??0}`);
+                    throw error;
+                }
+                if(getCookie("infoToken")!==session)return response;
+                const code=Number(response?.code);
+                if(response?.code==null||!Number.isFinite(code)||(isApiSuccess(code)&&response.data===undefined&&response.result===undefined)){
+                    writeLog("warn","[DEVICES] stage=envelope");
+                    const error=new Error("Invalid device response");
+                    showApiErrorToast(error,"登录设备接口返回的数据不完整，请稍后重试");
+                    throw error;
+                }
+                const data=response.data??response.result;
+                if(retry&&window.__MACOS_RESTORE_DEVICE__&&isApiSuccess(code)&&emptyDeviceList(data)){
+                    const active=await restoreMacDevice(session,undefined,data);
+                    if(active&&getCookie("infoToken")===session)return getDeviceList(session,false);
+                }
+                return response;
+            }""", 'Preserve device request errors and identify missing API envelopes without logging user data')
+    replace('async function openAccountDevicesWindow(e){const t=parseLoginDeviceLimit(e);if(!t)throw new Error("Invalid device list response");const n={...t,pendingDeviceId:"",accountSession:!0};await invoke("open_login_devices_window",{payload:n})}',
+            """async function openAccountDevicesWindow(data){
+                const list=parseLoginDeviceLimit(data);
+                const count=Array.isArray(data?.devices)?data.devices.length:-1;
+                if(!list){
+                    writeLog("warn",`[DEVICES] stage=parse rows=${count}`);
+                    showToast(count===0?"当前账号暂无可显示的登录设备":"无法识别登录设备列表，请稍后重试");
+                    return;
+                }
+                try{
+                    await invoke("open_login_devices_window",{payload:{...list,pendingDeviceId:"",accountSession:true}});
+                }catch{
+                    writeLog("warn",`[DEVICES] stage=window rows=${count}`);
+                    showToast("无法打开登录设备窗口，请重启应用后重试");
+                }
+            }""", 'Distinguish empty device lists, invalid responses and window errors from network failures')
     # Preserve the release's synchronous token API, backed by the native Keychain.
     cookie_start = staged.index('getCookie=e=>{const t=`kuro_${e}=`')
     cookie_end = staged.index(',throttle$1=', cookie_start)
@@ -359,7 +452,7 @@ def prepare(resources):
         Ee.value=s("setting_version_checking");
         try{
             const result=await Gt("check_mac_release");
-            if(result.kind==="available")Ee.value=s("setting_version_new_confirm",{version:result.version});
+            if(result.kind==="available")Ee.value="";
             else if(result.kind==="none")Ee.value=s("setting_version_latest",{version:result.currentVersion});
             else if(result.kind==="disabled")Ee.value=s("setting_version_disabled");
             else Ee.value=s("setting_version_check_failed");
@@ -387,6 +480,9 @@ def prepare(resources):
          'Echo room input locally before asynchronous WK snapshot acknowledgement'),
         ('Ve=Yn(),He=y(!1)', 'Ve=window.__MACOS_ONLINE__===true,He=y(!1)',
          'Enable the macOS release button only in the online edition'),
+        ('g(i(s)("setting_version_check_btn"))',
+         'g(Ie.value&&!He.value?(String(B.value).startsWith("zh")?"立即更新":"Update Now"):i(s)("setting_version_check_btn"))',
+         'Offer installation when a newer release is already known'),
         (handler_before, handler_after, 'Check GitHub releases via the native bridge from the settings button'),
         ('function fn(){', """const systemMode=y(null),systemModeBusy=y(false);
         let unlistenEffectiveMode;

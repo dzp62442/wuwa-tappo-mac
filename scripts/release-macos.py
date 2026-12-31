@@ -47,7 +47,7 @@ def main():
     assert template.is_file(), 'Missing reviewed release notes'
     head = run('git', 'rev-parse', 'HEAD', capture=True)
     if args.dry_run:
-        print(f'{tag} build {build}: standard ZIP + SHA256SUMS; source {head}')
+        print(f'{tag} build {build}: standard ZIP + SHA256SUMS + RELEASE-MANIFEST; source {head}')
         return
     if args.push or args.publish:
         # Existing unrelated drafts may remain, but published runtime/build sources
@@ -63,7 +63,7 @@ def main():
     if not args.skip_build:
         run('python3', 'scripts/build-macos.py')
     run('npm', 'test')
-    for name in ['verify-original-port.py', 'verify-package.py', 'verify-click-store.py', 'verify-session-store.py', 'verify-game-mode.py', 'verify-resource-directory.py']:
+    for name in ['verify-original-port.py', 'verify-package.py', 'verify-click-store.py', 'verify-session-store.py', 'verify-game-mode.py', 'verify-resource-directory.py', 'verify-update.py']:
         run('python3', 'scripts/' + name)
     if args.standalone:
         run('python3', 'scripts/verify-standalone.py')
@@ -75,7 +75,8 @@ def main():
     sha = digest(archive)
     checksums = output / 'SHA256SUMS.txt'
     checksums.write_text(f'{sha}  {name}\n')
-    (output / 'RELEASE-MANIFEST.json').write_text(json.dumps({
+    manifest_path = output / 'RELEASE-MANIFEST.json'
+    manifest_path.write_text(json.dumps({
         'version': version, 'macosBuild': build, 'sourceCommit': head,
         'assetsCommit': run('git', 'rev-parse', 'HEAD', cwd=ASSETS, capture=True),
         'windowsSourceSha256': recovery['sourceSha256'],
@@ -99,7 +100,7 @@ def main():
         existing = subprocess.run(['gh', 'release', 'view', tag, '--repo', REPOSITORY], cwd=ROOT, capture_output=True)
         if existing.returncode:
             run('gh', 'release', 'create', tag, '--repo', REPOSITORY, '--verify-tag', '--draft', '--title', title, '--notes-file', str(notes_path))
-        run('gh', 'release', 'upload', tag, '--repo', REPOSITORY, str(archive), str(checksums), '--clobber')
+        run('gh', 'release', 'upload', tag, '--repo', REPOSITORY, str(archive), str(checksums), str(manifest_path), '--clobber')
         run('gh', 'release', 'edit', tag, '--repo', REPOSITORY, '--draft=false', '--latest', '--title', title, '--notes-file', str(notes_path))
     print(f'Prepared {tag} build {build}: {output}')
 

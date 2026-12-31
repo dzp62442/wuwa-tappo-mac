@@ -31,10 +31,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 originalFrontend = OriginalFrontend(resources: resources)
                 originalFrontend?.onExit = { [weak self] in
                     guard let self = self else { return }
+                    self.originalTerminationTimeout?.invalidate()
+                    do { try self.originalFrontend?.installAfterSaving() }
+                    catch {
+                        if self.originalTerminationPending {
+                            self.originalTerminationPending = false
+                            NSApp.reply(toApplicationShouldTerminate: false)
+                        }
+                        self.originalFrontend?.updateFailed(error)
+                        return
+                    }
                     self.originalExitApproved = true
                     self.writeQuitReport(["status": "complete", "systemRequestedExit": self.originalTerminationPending,
                                           "savedCount": self.originalFrontend?.persistedClickCount ?? 0])
-                    self.originalTerminationTimeout?.invalidate()
                     if self.originalTerminationPending {
                         self.originalTerminationPending = false
                         NSApp.reply(toApplicationShouldTerminate: true)
@@ -351,6 +360,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func cancelOriginalTermination(_ reason: String) {
         guard originalTerminationPending else { return }
         originalTerminationPending = false
+        originalFrontend?.cancelPendingInstallation()
         writeQuitReport(["status": "cancelled", "reason": reason])
         originalTerminationTimeout?.invalidate()
         NSApp.reply(toApplicationShouldTerminate: false)

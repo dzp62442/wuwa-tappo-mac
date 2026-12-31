@@ -8,7 +8,7 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
   if (document.visibilityState !== 'visible') throw Error('Original panel is hidden; foreground window required for UI audit');
   const expectedClass = {bag:'.role-panel', atlas:'.atlas-module', exchange:'.synthesis-panel', room:'.room-module', setting:'.settings-module'}[key];
   // Changing tabs crosses two WebKit processes before Vue renders the new panel.
-  for (let n=0; n<80 && !document.querySelector('.module-content ' + expectedClass); n++) await wait(50);
+  for (let n=0; n<80 && !document.querySelector(`.module-content ${expectedClass}`); n++) await wait(50);
   await document.fonts.ready;
   const section = document.querySelector('.module-content');
   const names = {bag:'我的预设', atlas:'全部', exchange:'合成', room:'房间', setting:'设置'};
@@ -151,6 +151,18 @@ window.__ORIGINAL_AUDIT_PAGE__ = async function(key) {
     if (actions.length < 3 || versionActions.length !== 2 ||
         actions.some(button => getComputedStyle(button).backgroundColor !== 'rgb(254, 210, 145)')) {
       throw Error('Settings actions lost their grouped button treatment');
+    }
+    if (!window.__MACOS_ONLINE__) {
+      const update = section.querySelector('.btn-check-update');
+      const before = update.textContent;
+      window.__ORIGINAL_RECEIVE__('cat-latest-app-version', '1.0.7 · build 999');
+      await wait(50);
+      if (!update.disabled || update.textContent.trim() !== '立即更新' || !section.innerText.includes('build 999')) {
+        throw Error('Missing Mac update action or offline gate');
+      }
+      window.__ORIGINAL_RECEIVE__('cat-latest-app-version', null);
+      await wait(50);
+      if (update.textContent !== before || section.innerText.includes('build 999')) throw Error('Stale Mac update offer');
     }
     const shortcuts = await ipc.invoke('get_app_shortcuts');
     const duplicate = {...shortcuts, togglePet:{key:120,modifiers:0}, gameMode:{key:120,modifiers:0}};
